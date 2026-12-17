@@ -50,7 +50,7 @@ game_html = """
 
     .hud {
         width: 100%;
-        max-width: 520px;
+        max-width: 536px;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -70,7 +70,7 @@ game_html = """
     }
 
     .score-value {
-        color: #3fb950;
+        color: #58a6ff;
         font-size: 1.25rem;
     }
 
@@ -81,13 +81,14 @@ game_html = """
     .canvas-wrapper {
         position: relative;
         width: 100%;
-        max-width: 520px;
+        max-width: 536px;
         aspect-ratio: 1 / 1;
-        border-radius: 14px;
+        border-radius: 8px;
         overflow: hidden;
-        border: 2px solid #30363d;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-        background: #111b21;
+        /* Borda bem marcada ao redor da arena */
+        border: 8px solid #578a34;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+        background: #578a34;
     }
 
     canvas {
@@ -129,7 +130,7 @@ game_html = """
     }
 
     .final-score {
-        color: #3fb950;
+        color: #58a6ff;
         font-weight: 700;
         font-size: 1.6rem;
     }
@@ -140,7 +141,7 @@ game_html = """
         font-size: 1rem;
         font-weight: 600;
         color: #ffffff;
-        background: linear-gradient(135deg, #238636, #2ea043);
+        background: linear-gradient(135deg, #1976d2, #2196f3);
         border: none;
         border-radius: 10px;
         cursor: pointer;
@@ -160,7 +161,7 @@ game_html = """
         font-size: 0.85rem;
         color: #8b949e;
         text-align: center;
-        max-width: 520px;
+        max-width: 536px;
     }
 </style>
 </head>
@@ -192,7 +193,7 @@ game_html = """
     </div>
 
     <div class="hint">
-        Clique na tela do jogo se necessário e use as <strong>setas do teclado</strong> (ou W, A, S, D) para mover a cobrinha.
+        Clique na tela do jogo se necessário e use as <strong>setas do teclado</strong> (ou W, A, S, D). Cuidado com as bordas!
     </div>
 
 <script>
@@ -309,9 +310,14 @@ game_html = """
         direction = nextDirection;
         const head = snake[0];
 
-        // Move na grade e atravessa as bordas suavemente (sem obstáculos)
-        let newX = (head.x + direction.x + GRID_COUNT) % GRID_COUNT;
-        let newY = (head.y + direction.y + GRID_COUNT) % GRID_COUNT;
+        const newX = head.x + direction.x;
+        const newY = head.y + direction.y;
+
+        // Encerrou o jogo se encostar nas bordas
+        if (newX < 0 || newX >= GRID_COUNT || newY < 0 || newY >= GRID_COUNT) {
+            endGame();
+            return;
+        }
 
         // Verifica colisão com o próprio corpo
         const hitSelf = snake.some(seg => seg.x === newX && seg.y === newY);
@@ -339,11 +345,11 @@ game_html = """
         overlayEl.classList.add("visible");
     }
 
-    // Desenha o fundo em grade xadrez para a cobrinha ocupar as linhas
+    // Fundo xadrez em tons de verde
     function drawBackground() {
         for (let row = 0; row < GRID_COUNT; row++) {
             for (let col = 0; col < GRID_COUNT; col++) {
-                ctx.fillStyle = (row + col) % 2 === 0 ? "#16241d" : "#1b2c24";
+                ctx.fillStyle = (row + col) % 2 === 0 ? "#aad751" : "#a2d149";
                 ctx.fillRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
             }
         }
@@ -362,24 +368,24 @@ game_html = """
             fruit.y * CELL_SIZE + CELL_SIZE / 2 + 1
         );
 
-        // Desenha a cobrinha ocupando exatamente cada célula da linha do fundo
+        // Desenha a cobrinha azul ocupando exatamente cada célula da linha do fundo
         snake.forEach((seg, index) => {
             const x = seg.x * CELL_SIZE;
             const y = seg.y * CELL_SIZE;
             const isHead = index === 0;
 
-            ctx.fillStyle = isHead ? "#56d364" : (index % 2 === 0 ? "#2ea043" : "#268438");
+            ctx.fillStyle = isHead ? "#1565c0" : (index % 2 === 0 ? "#2196f3" : "#1e88e5");
             ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
 
-            // Borda sutil para destacar cada gomo da cobrinha na grade
-            ctx.strokeStyle = "#121f18";
+            // Borda sutil para destacar cada gomo da cobrinha
+            ctx.strokeStyle = "#0d47a1";
             ctx.lineWidth = 1;
             ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
 
-            // Olhos na cabeça seguindo a direção do movimento
+            // Olhos brancos com pupila escura na cabeça seguindo a direção do movimento
             if (isHead) {
-                ctx.fillStyle = "#0b0f14";
-                const r = 2.6;
+                const rOuter = 3.2;
+                const rInner = 1.6;
                 let e1x, e1y, e2x, e2y;
 
                 if (direction.x === 1) {
@@ -396,9 +402,16 @@ game_html = """
                     e2x = x + CELL_SIZE - 7; e2y = y + CELL_SIZE - 7;
                 }
 
+                ctx.fillStyle = "#ffffff";
                 ctx.beginPath();
-                ctx.arc(e1x, e1y, r, 0, Math.PI * 2);
-                ctx.arc(e2x, e2y, r, 0, Math.PI * 2);
+                ctx.arc(e1x, e1y, rOuter, 0, Math.PI * 2);
+                ctx.arc(e2x, e2y, rOuter, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#0b0f14";
+                ctx.beginPath();
+                ctx.arc(e1x + direction.x * 1, e1y + direction.y * 1, rInner, 0, Math.PI * 2);
+                ctx.arc(e2x + direction.x * 1, e2y + direction.y * 1, rInner, 0, Math.PI * 2);
                 ctx.fill();
             }
         });
@@ -432,4 +445,4 @@ game_html = """
 </html>
 """
 
-components.html(game_html, height=690, scrolling=False)
+components.html(game_html, height=705, scrolling=False)

@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Mapa Gigante & Pista Vermelha",
-    page_icon="🏎️",
+    page_title="Veloz Horrorizon",
+    page_icon="🏁",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Mapa Gigante & Pista Vermelha</title>
+<title>Veloz Horrorizon</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -350,7 +350,7 @@ GAME_HTML = r"""
     </div>
 
     <div id="promptBanner" class="prompt-banner">
-      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Retas longas para acelerar!
+      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Bots acompanham o seu carro!
     </div>
 
     <div id="raceResultOverlay" class="modal-overlay">
@@ -428,7 +428,7 @@ GAME_HTML = r"""
   </div>
 
   <div class="bar">
-    <div class="hint" id="statusHint">Mapa gigante com retas longas e poucas curvas para acelerar no máximo!</div>
+    <div class="hint" id="statusHint">Veloz Horrorizon • Mapa gigante, pista vermelha e bots parecidos com seu carro!</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button id="beatBtn" class="btn btn-teal" type="button">♪ Toque: OFF</button>
       <button id="startRaceBtn" class="btn btn-pink" type="button" disabled>Iniciar Corrida</button>
@@ -449,7 +449,6 @@ GAME_HTML = r"""
   var CAR_SHOP_POS = { x: 22, z: -30 };
   var CLOTH_SHOP_POS = { x: -22, z: -30 };
 
-  // Circuito grande com poucas curvas e retas bem longas para carros rápidos
   var CIRCUIT_WAYPOINTS = [
     { x: 0, z: 112 },
     { x: 96, z: 112 },
@@ -485,14 +484,12 @@ GAME_HTML = r"""
     return x >= WATER_MIN_X && y <= 0.28;
   }
 
-  // Áudio: toquinho musical original + som suave do motor do carro andando
   var audioCtx = null;
   var beatTimer = null;
   var beatPlaying = false;
   var beatStep = 0;
   var lastEngineSoundTime = 0;
 
-  // Melodia original em Lá menor / Fá / Dó / Sol para o "toquinho"
   var melodyNotes = [440.00, 523.25, 659.25, 587.33, 523.25, 392.00, 440.00, 329.63];
   var bassNotes = [110.00, 110.00, 87.31, 87.31, 130.81, 130.81, 98.00, 98.00];
 
@@ -541,7 +538,6 @@ GAME_HTML = r"""
     osc.frequency.setValueAtTime(baseHz, now);
     osc.frequency.exponentialRampToValueAtTime(baseHz * 0.78, now + 0.07);
 
-    // Som baixo para não incomodar
     gain.gain.setValueAtTime(0.0008, now);
     gain.gain.linearRampToValueAtTime(0.022, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.075);
@@ -558,7 +554,6 @@ GAME_HTML = r"""
     var now = ctx.currentTime;
     var idx = beatStep % melodyNotes.length;
 
-    // Toquinho de baixo macio
     var bOsc = ctx.createOscillator();
     var bGain = ctx.createGain();
     bOsc.type = "sine";
@@ -570,7 +565,6 @@ GAME_HTML = r"""
     bOsc.start(now);
     bOsc.stop(now + 0.23);
 
-    // Toquinho principal (plucked / marimba suave)
     var mOsc = ctx.createOscillator();
     var mGain = ctx.createGain();
     mOsc.type = "sine";
@@ -604,7 +598,6 @@ GAME_HTML = r"""
     }
   }
 
-  // Preços mais altos nos carros
   var CAR_CATALOG = [
     { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 30, moneyMult: 1, level: 1, w: 1.95, h: 0.74, l: 3.8, cabinL: 1.95, color: 0xe63946, style: "hatch" },
     { id: "sport", name: "Esportivo GT", price: 1400, baseSpeed: 44, moneyMult: 2, level: 2, w: 2.1, h: 0.6, l: 4.35, cabinL: 1.8, color: 0x0ea5e9, style: "sport" },
@@ -620,7 +613,6 @@ GAME_HTML = r"""
     { name: "Branco", hex: 0xf8fafc, css: "#f8fafc" }
   ];
 
-  // Roupas mais caras e elaboradas — Terno sendo o mais caro (R$ 1.800)
   var OUTFIT_CATALOG = [
     {
       id: "calca",
@@ -1533,6 +1525,11 @@ GAME_HTML = r"""
     return CAR_CATALOG[0];
   }
 
+  function getPlayerMaxSpeed() {
+    var cur = getCurrentCar();
+    return cur.baseSpeed + (motorLevel - 1) * 7;
+  }
+
   function getPlayerLevel() {
     return getCurrentCar().level + (motorLevel - 1) * 0.45;
   }
@@ -1655,7 +1652,7 @@ GAME_HTML = r"""
     countdownNum.textContent = "3";
     countdownBox.className = "countdown-box open";
     playTone(440, "sine", 0.16, 0.12);
-    promptBanner.innerHTML = "<strong>PREPARE-SE:</strong> Contagem regressiva antes da largada...";
+    promptBanner.innerHTML = "<strong>PREPARE-SE:</strong> Bots calibrados para o seu carro...";
     updateHUD();
   }
 
@@ -1876,7 +1873,7 @@ GAME_HTML = r"""
     if (countdownActive) {
       statusHint.textContent = "Aguarde a contagem regressiva de 3 segundos para acelerar!";
     } else if (raceActive) {
-      statusHint.textContent = "Retas longas liberadas! Acelere até o arco de chegada!";
+      statusHint.textContent = "Bots na mesma faixa de velocidade do seu carro! Acelere até a chegada!";
     } else if (nearT) {
       statusHint.textContent = "Você está no Circuito! Clique em Iniciar Corrida sob o arco.";
     } else if (nearC) {
@@ -1884,7 +1881,7 @@ GAME_HTML = r"""
     } else if (nearR) {
       statusHint.textContent = "Você está perto da Loja de Roupas! Clique no botão para abrir.";
     } else {
-      statusHint.textContent = "Região: " + reg + " • Mapa gigante com retas longas e água a leste.";
+      statusHint.textContent = "Veloz Horrorizon • Região: " + reg + " • Bots parecidos com seu carro.";
     }
   }
 
@@ -1912,7 +1909,6 @@ GAME_HTML = r"""
       return { x: ((wx + HALF_W) / WORLD_SIZE) * mw, y: ((wz + HALF_W) / WORLD_SIZE) * mh };
     }
 
-    // Pista destacada em vermelho no minimapa
     mctx.strokeStyle = "#ef4444";
     mctx.lineWidth = 3.2;
     mctx.beginPath();
@@ -2062,7 +2058,7 @@ GAME_HTML = r"""
         countdownBox.className = "countdown-box";
         raceActive = true;
         playTone(660, "triangle", 0.24, 0.14, 880);
-        promptBanner.innerHTML = "<strong>VAI!</strong> Acelere nas retas longas e cruze o arco de chegada!";
+        promptBanner.innerHTML = "<strong>VAI!</strong> Os bots correm no ritmo do seu carro!";
       }
       carGroup.position.set(carX, carY, carZ);
       carGroup.rotation.y = carYaw;
@@ -2078,7 +2074,7 @@ GAME_HTML = r"""
     var cur = getCurrentCar();
 
     if (inCar) {
-      var maxSpd = cur.baseSpeed + (motorLevel - 1) * 7;
+      var maxSpd = getPlayerMaxSpeed();
       var accel = 28 + (motorLevel - 1) * 5;
 
       if (up) carSpeed = Math.min(maxSpd, carSpeed + accel * sec);
@@ -2140,12 +2136,13 @@ GAME_HTML = r"""
         }
         lastNearestIdx = nearestIdx;
 
-        var playerPaceSamples = Math.max(5.2, (Math.abs(carSpeed) / Math.max(1, maxSpd)) * 12.0 + 3.0);
-        var levelAnchorSamples = 5.8 + getPlayerLevel() * 1.1;
-        var targetBotPace = playerPaceSamples * 0.65 + levelAnchorSamples * 0.35;
+        // Velocidade dos bots próxima ao carro atual e à velocidade real do jogador
+        var speedRatio = Math.max(0.2, Math.min(1.05, Math.abs(carSpeed) / Math.max(1, maxSpd)));
+        var carPowerFactor = maxSpd / 30; // ~1.0 no Hatch, ~1.47 no Esportivo, ~1.93 no Supercarro
+        var baseSamplesPace = (4.8 + speedRatio * 5.8) * carPowerFactor;
 
-        bots[0].speedSamplesPerSec += ((targetBotPace * 1.02) - bots[0].speedSamplesPerSec) * Math.min(1, sec * 3);
-        bots[1].speedSamplesPerSec += ((targetBotPace * 0.93) - bots[1].speedSamplesPerSec) * Math.min(1, sec * 3);
+        bots[0].speedSamplesPerSec += ((baseSamplesPace * 1.02) - bots[0].speedSamplesPerSec) * Math.min(1, sec * 4.5);
+        bots[1].speedSamplesPerSec += ((baseSamplesPace * 0.96) - bots[1].speedSamplesPerSec) * Math.min(1, sec * 4.5);
 
         bots.forEach(function (b) {
           b.idxFloat += b.speedSamplesPerSec * sec;

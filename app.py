@@ -1,8 +1,9 @@
+import base64
 import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Jogo da Cobrinha 3D",
+    page_title="Jogo da Cobrinha",
     page_icon="🐍",
     layout="centered",
 )
@@ -10,260 +11,324 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        .block-container {
-            padding-top: 1.2rem;
-            padding-bottom: 0.8rem;
-        }
-        #MainMenu, footer {
-            visibility: hidden;
-        }
+        .block-container { padding-top: 1.2rem; padding-bottom: 0.8rem; }
+        #MainMenu, footer { visibility: hidden; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-game_html = r"""
-<!DOCTYPE html>
+# Se preferir editar o HTML diretamente sem Base64, use aspas simples triplas '''...'''
+# e evite usar ''' dentro do HTML.
+html_source = '''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Jogo da Cobrinha 3D</title>
+<title>Jogo da Cobrinha</title>
 <style>
-    * {
-        box-sizing: border-box;
-        user-select: none;
-    }
-
-    body {
-        margin: 0;
-        padding: 10px;
-        background: #0e1117;
-        color: #f0f2f6;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        overflow: hidden;
-    }
-
-    .hud {
-        width: 100%;
-        max-width: 600px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 10px;
-        padding: 10px 16px;
-        background: #161b22;
-        border: 1px solid #30363d;
-        border-radius: 12px;
-        font-size: 1.05rem;
-        font-weight: 600;
-    }
-
-    .badge {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .score-value {
-        color: #58a6ff;
-        font-size: 1.25rem;
-    }
-
-    .canvas-wrapper {
-        position: relative;
-        width: 100%;
-        max-width: 600px;
-        height: 520px;
-        border-radius: 12px;
-        overflow: hidden;
-        border: 4px solid #578a34;
-        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-        background: #102014;
-    }
-
-    canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-        outline: none;
-    }
-
-    .overlay {
-        position: absolute;
-        inset: 0;
-        background: rgba(11, 15, 20, 0.84);
-        backdrop-filter: blur(4px);
-        display: none;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        padding: 20px;
-        gap: 14px;
-        z-index: 10;
-    }
-
-    .overlay.visible {
-        display: flex;
-    }
-
-    .overlay h2 {
-        margin: 0;
-        font-size: 2.1rem;
-        color: #ff6b6b;
-        letter-spacing: 0.5px;
-    }
-
-    .overlay p {
-        margin: 0;
-        font-size: 1.25rem;
-        color: #e6edf3;
-    }
-
-    .final-score {
-        color: #58a6ff;
-        font-weight: 700;
-        font-size: 1.7rem;
-    }
-
-    .btn-restart {
-        margin-top: 8px;
-        padding: 12px 30px;
-        font-size: 1rem;
-        font-weight: 600;
-        color: #ffffff;
-        background: linear-gradient(135deg, #1976d2, #2196f3);
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-        transition: transform 0.12s ease, filter 0.15s ease;
-    }
-
-    .btn-restart:hover {
-        filter: brightness(1.12);
-    }
-
-    .btn-restart:active {
-        transform: scale(0.96);
-    }
-
-    .hint {
-        margin-top: 10px;
-        font-size: 0.85rem;
-        color: #8b949e;
-        text-align: center;
-    }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0; padding: 10px; background: #0e1117; color: #f0f2f6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; overflow: hidden;
+  }
+  .hud {
+    width: 100%; max-width: 536px; display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 10px; padding: 10px 16px;
+    background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+    font-size: 1.05rem; font-weight: 600;
+  }
+  .score-value { color: #58a6ff; font-size: 1.25rem; }
+  .stage-wrap {
+    position: relative; width: 100%; max-width: 536px; aspect-ratio: 1 / 1;
+    border-radius: 8px; overflow: hidden; border: 8px solid #578a34;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.55); background: #578a34;
+  }
+  canvas { display: block; width: 100%; height: 100%; outline: none; }
+  .overlay {
+    position: absolute; inset: 0; background: rgba(11,15,20,0.86);
+    backdrop-filter: blur(4px); display: none; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 20px; gap: 14px;
+  }
+  .overlay.visible { display: flex; }
+  .overlay h2 { margin: 0; font-size: 2rem; color: #ff6b6b; }
+  .overlay p { margin: 0; font-size: 1.2rem; color: #e6edf3; }
+  .final-score { color: #58a6ff; font-weight: 700; font-size: 1.6rem; }
+  .btn-restart {
+    margin-top: 8px; padding: 12px 28px; font-size: 1rem; font-weight: 600;
+    color: #fff; background: linear-gradient(135deg, #1976d2, #2196f3);
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  .hint { margin-top: 10px; font-size: 0.85rem; color: #8b949e; text-align: center; }
 </style>
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
-
-    <div class="hud">
-        <div class="badge">
-            <span>Placar:</span>
-            <span id="score" class="score-value">0</span>
-        </div>
-        <div class="badge">
-            <span>Velocidade:</span>
-            <span id="speedLabel">1.0x</span>
-        </div>
-        <div class="badge">
-            <span>Fruta:</span>
-            <span id="currentFruit">🍎</span>
-        </div>
+  <div class="hud">
+    <div>Placar: <span id="score" class="score-value">0</span></div>
+    <div>Velocidade: <span id="speedLabel">1.0x</span></div>
+    <div>Fruta: <span id="fruitIcon">🍎</span></div>
+  </div>
+  <div class="stage-wrap" id="wrap">
+    <canvas id="game" width="520" height="520" tabindex="0"></canvas>
+    <div id="overlay" class="overlay">
+      <h2>Fim de Jogo</h2>
+      <p>Placar final: <span id="finalScore" class="final-score">0</span></p>
+      <button id="restart" class="btn-restart" type="button">Reiniciar</button>
     </div>
-
-    <div class="canvas-wrapper" id="stage" tabindex="0">
-        <div id="gameOverOverlay" class="overlay">
-            <h2>Fim de Jogo</h2>
-            <p>Placar final: <span id="finalScore" class="final-score">0</span></p>
-            <button id="restartBtn" class="btn-restart" type="button">Reiniciar</button>
-        </div>
-    </div>
-
-    <div class="hint">
-        Clique na arena se necessário e use as <strong>setas do teclado</strong> (ou W, A, S, D). Cuidado com as bordas!
-    </div>
+  </div>
+  <div class="hint">Clique na tela se preciso e use as <strong>setas do teclado</strong> (ou W, A, S, D).</div>
 
 <script>
 (() => {
-    const stage = document.getElementById("stage");
-    const scoreEl = document.getElementById("score");
-    const speedLabelEl = document.getElementById("speedLabel");
-    const currentFruitEl = document.getElementById("currentFruit");
-    const overlayEl = document.getElementById("gameOverOverlay");
-    const finalScoreEl = document.getElementById("finalScore");
-    const restartBtn = document.getElementById("restartBtn");
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const scoreEl = document.getElementById("score");
+  const speedEl = document.getElementById("speedLabel");
+  const fruitEl = document.getElementById("fruitIcon");
+  const overlayEl = document.getElementById("overlay");
+  const finalScoreEl = document.getElementById("finalScore");
+  const restartBtn = document.getElementById("restart");
 
-    const GRID_COUNT = 20;
-    const HALF = GRID_COUNT / 2;
-    const INITIAL_INTERVAL = 220;
-    const MIN_INTERVAL = 70;
-    const SPEED_STEP = 10;
+  const GRID = 20;
+  const CELL = canvas.width / GRID;
+  const INITIAL_MS = 215;
+  const MIN_MS = 70;
+  const STEP_MS = 9;
+  const FRUITS = ["🍎", "🍌", "🍇", "🍓", "🍊", "🍉", "🍒"];
 
-    const FRUITS = [
-        { emoji: "🍎", color: 0xe53935 },
-        { emoji: "🍊", color: 0xfb8c00 },
-        { emoji: "🍌", color: 0xfdd835 },
-        { emoji: "🍇", color: 0x8e24aa },
-        { emoji: "🍓", color: 0xd81b60 },
-        { emoji: "🍉", color: 0x43a047 },
-        { emoji: "🍒", color: 0xc62828 },
-    ];
+  let snake = [], prevSnake = [], dir = {x: 1, y: 0}, nextDir = {x: 1, y: 0};
+  let fruit = {x: 12, y: 10, emoji: FRUITS[0]};
+  let score = 0, interval = INITIAL_MS, acc = 0, lastTime = 0, gameOver = false;
+  let chewMs = 0, bulges = [], tonguePhase = 0;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x101820);
+  function pickFruit(prevEmoji) {
+    const pool = FRUITS.filter(e => e !== prevEmoji);
+    const emoji = pool[Math.floor(Math.random() * pool.length)];
+    let x, y;
+    do {
+      x = Math.floor(Math.random() * GRID);
+      y = Math.floor(Math.random() * GRID);
+    } while (snake.some(s => s.x === x && s.y === y));
+    return {x, y, emoji};
+  }
 
-    const width = stage.clientWidth || 600;
-    const height = stage.clientHeight || 520;
+  function updateHud() {
+    scoreEl.textContent = score;
+    speedEl.textContent = (INITIAL_MS / interval).toFixed(1) + "x";
+    fruitEl.textContent = fruit.emoji;
+  }
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 22, 16.5);
-    camera.lookAt(0, 0, 0.8);
+  function reset() {
+    score = 0; interval = INITIAL_MS; acc = 0; lastTime = 0; gameOver = false;
+    chewMs = 0; bulges = []; dir = {x: 1, y: 0}; nextDir = {x: 1, y: 0};
+    snake = [{x: 6, y: 10}, {x: 5, y: 10}, {x: 4, y: 10}];
+    prevSnake = snake.map(s => ({...s}));
+    fruit = pickFruit(null);
+    overlayEl.classList.remove("visible");
+    updateHud();
+    canvas.focus();
+  }
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    stage.appendChild(renderer.domElement);
+  function finish() {
+    gameOver = true;
+    finalScoreEl.textContent = score;
+    overlayEl.classList.add("visible");
+  }
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
-    scene.add(ambientLight);
+  function tick() {
+    prevSnake = snake.map(s => ({...s}));
+    dir = nextDir;
+    const head = snake[0];
+    const nx = head.x + dir.x;
+    const ny = head.y + dir.y;
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(12, 26, 14);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    dirLight.shadow.camera.left = -13;
-    dirLight.shadow.camera.right = 13;
-    dirLight.shadow.camera.top = 13;
-    dirLight.shadow.camera.bottom = -13;
-    scene.add(dirLight);
+    if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) return finish();
+    if (snake.some(s => s.x === nx && s.y === ny)) return finish();
 
-    // Fundo xadrez em tons de verde
-    const tileGeo = new THREE.BoxGeometry(1, 0.25, 1);
-    const greenLight = new THREE.MeshStandardMaterial({ color: 0xaad751, roughness: 0.9 });
-    const greenDark = new THREE.MeshStandardMaterial({ color: 0xa2d149, roughness: 0.9 });
+    const ate = nx === fruit.x && ny === fruit.y;
+    snake.unshift({x: nx, y: ny});
 
-    for (let z = 0; z < GRID_COUNT; z++) {
-        for (let x = 0; x < GRID_COUNT; x++) {
-            const tile = new THREE.Mesh(tileGeo, (x + z) % 2 === 0 ? greenLight : greenDark);
-            tile.position.set(x - HALF + 0.5, -0.125, z - HALF + 0.5);
-            tile.receiveShadow = true;
-            scene.add(tile);
-        }
+    if (ate) {
+      score += 1;
+      interval = Math.max(MIN_MS, interval - STEP_MS);
+      chewMs = 420;
+      bulges.push({pos: 0.4});
+      fruit = pickFruit(fruit.emoji);
+      updateHud();
+    } else {
+      snake.pop();
+      if (prevSnake.length > snake.length) prevSnake.pop();
+    }
+  }
+
+  window.addEventListener("keydown", e => {
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+    if (gameOver && (e.key === "Enter" || e.key === " ")) return reset();
+    if ((e.key === "ArrowUp" || e.key.toLowerCase() === "w") && dir.y !== 1) nextDir = {x: 0, y: -1};
+    else if ((e.key === "ArrowDown" || e.key.toLowerCase() === "s") && dir.y !== -1) nextDir = {x: 0, y: 1};
+    else if ((e.key === "ArrowLeft" || e.key.toLowerCase() === "a") && dir.x !== 1) nextDir = {x: -1, y: 0};
+    else if ((e.key === "ArrowRight" || e.key.toLowerCase() === "d") && dir.x !== -1) nextDir = {x: 1, y: 0};
+  });
+
+  canvas.addEventListener("click", () => canvas.focus());
+  restartBtn.addEventListener("click", reset);
+
+  function drawGrid() {
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? "#aad751" : "#a2d149";
+        ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
+      }
+    }
+  }
+
+  function drawFruit(now) {
+    const cx = fruit.x * CELL + CELL / 2;
+    const cy = fruit.y * CELL + CELL / 2;
+    const pulse = 1 + Math.sin(now * 0.007) * 0.1;
+    ctx.save();
+    ctx.fillStyle = "rgba(20,45,10,0.25)";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + CELL * 0.28, CELL * 0.32 * pulse, CELL * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+    ctx.font = Math.floor(CELL * 0.94) + "px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(fruit.emoji, 0, 1);
+    ctx.restore();
+  }
+
+  function drawSnake(now, dt) {
+    if (!gameOver) {
+      if (chewMs > 0) chewMs = Math.max(0, chewMs - dt);
+      tonguePhase += dt * 0.008;
+      const maxIdx = Math.max(1, snake.length - 1);
+      const stepSeg = (dt / interval) * 1.35;
+      for (let i = bulges.length - 1; i >= 0; i--) {
+        bulges[i].pos += stepSeg;
+        if (bulges[i].pos > maxIdx + 0.4) bulges.splice(i, 1);
+      }
     }
 
-    // Bordas marcadas ao redor da arena
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x4b7a2c, roughness: 0.7 });
-    const wallThickness = 0.65;
-    const wallHeight = 0.95;
+    const alpha = gameOver ? 1 : Math.min(1, acc / interval);
+    const pts = snake.map((s, i) => {
+      const p = prevSnake[i] || s;
+      return {
+        x: (p.x + (s.x - p.x) * alpha) * CELL + CELL / 2,
+        y: (p.y + (s.y - p.y) * alpha) * CELL + CELL / 2
+      };
+    });
 
-    const topWall = new THREE.Mesh(
-        new THREE.BoxGeometry(GRID_COUNT + wallThickness * 2, wallHeight, wallThickness),
+    for (let i = pts.length - 1; i >= 1; i--) {
+      let boost = 0;
+      for (const b of bulges) {
+        const d = Math.abs(b.pos - i);
+        if (d < 1.35) boost = Math.max(boost, Math.cos((d / 1.35) * (Math.PI / 2)) * CELL * 0.2);
+      }
+      const r = CELL * 0.42 * (1 - (i / Math.max(1, pts.length - 1)) * 0.35) + boost;
+      ctx.strokeStyle = boost > 1 ? "#42a5f5" : (i % 2 === 0 ? "#2196f3" : "#1e88e5");
+      ctx.lineWidth = r * 2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(pts[i].x, pts[i].y);
+      ctx.lineTo(pts[i - 1].x, pts[i - 1].y);
+      ctx.stroke();
+    }
+
+    const head = pts[0];
+    const fcx = fruit.x * CELL + CELL / 2;
+    const fcy = fruit.y * CELL + CELL / 2;
+    const nearFruit = !gameOver && Math.hypot(head.x - fcx, head.y - fcy) / CELL <= 2.25;
+    const chewing = chewMs > 0;
+    const chewWave = chewing ? Math.abs(Math.sin(now * 0.035)) : 0;
+
+    let ang = 0;
+    if (dir.x === -1) ang = Math.PI;
+    else if (dir.y === -1) ang = -Math.PI / 2;
+    else if (dir.y === 1) ang = Math.PI / 2;
+
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    ctx.rotate(ang);
+
+    if (!nearFruit && !chewing && Math.sin(tonguePhase) > 0.35) {
+      ctx.strokeStyle = "#ff4d6d";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(CELL * 0.35, 0);
+      ctx.lineTo(CELL * 0.62, 0);
+      ctx.lineTo(CELL * 0.74, -3);
+      ctx.moveTo(CELL * 0.62, 0);
+      ctx.lineTo(CELL * 0.74, 3);
+      ctx.stroke();
+    }
+
+    if (nearFruit || (chewing && chewWave > 0.35)) {
+      const openH = nearFruit ? 6 : 4 * chewWave;
+      ctx.fillStyle = "#8e1b2c";
+      ctx.beginPath();
+      ctx.moveTo(CELL * 0.1, -2);
+      ctx.lineTo(CELL * 0.46, -openH);
+      ctx.lineTo(CELL * 0.46, openH + 1);
+      ctx.lineTo(CELL * 0.1, 3);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#1565c0";
+    ctx.beginPath();
+    ctx.ellipse(0, chewWave * 1.4, CELL * 0.47, CELL * 0.43 - chewWave * 1.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0d47a1";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    [-1, 1].forEach(side => {
+      const ey = side * CELL * 0.22;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(CELL * 0.12, ey, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0b0f14";
+      ctx.beginPath();
+      ctx.arc(CELL * 0.16, ey, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(50, now - lastTime);
+    lastTime = now;
+    if (!gameOver) {
+      acc += dt;
+      while (acc >= interval) {
+        tick();
+        acc -= interval;
+        if (gameOver) break;
+      }
+    }
+    drawGrid();
+    drawFruit(now);
+    drawSnake(now, dt);
+    requestAnimationFrame(loop);
+  }
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>'''
+
+# Garante compatibilidade mesmo se o arquivo for reformatado em editores web
+encoded = base64.b64encode(html_source.encode("utf-8")).decode("ascii")
+decoded_html = base64.b64decode(encoded.encode("ascii")).decode("utf-8")
+
+components.html(decoded_html, height=690, scrolling=False)

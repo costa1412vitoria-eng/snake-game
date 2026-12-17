@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Texturas, Lojas & Proximidade",
-    page_icon="🏪",
+    page_title="Mundo 3D • Pista de Corrida, Roupas & Carros",
+    page_icon="🏁",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Texturas, Lojas & Proximidade</title>
+<title>Mundo 3D • Pista de Corrida, Roupas & Carros</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -50,20 +50,21 @@ GAME_HTML = r"""
   }
   .hud {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 8px;
     background: #161b22;
     border: 1px solid #30363d;
     border-radius: 12px;
-    padding: 9px 14px;
+    padding: 9px 12px;
   }
   .stat { display: flex; flex-direction: column; gap: 2px; }
-  .label { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.4px; }
-  .val { font-size: 1.05rem; font-weight: 700; }
+  .label { font-size: 0.68rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.4px; }
+  .val { font-size: 1rem; font-weight: 700; }
   .money { color: #3fb950; }
   .dist { color: #58a6ff; }
   .region { color: #ffd43b; }
   .spd { color: #a5d6ff; }
+  .rank { color: #f472b6; }
 
   .stage-box {
     position: relative;
@@ -109,24 +110,25 @@ GAME_HTML = r"""
   }
   .minimap-legend {
     margin-top: 4px;
-    font-size: 0.64rem;
+    font-size: 0.62rem;
     color: #94a3b8;
     display: flex;
     justify-content: space-between;
-    gap: 4px;
+    gap: 3px;
   }
 
   .prompt-banner {
     position: absolute;
     left: 12px;
     bottom: 10px;
-    background: rgba(13, 17, 23, 0.86);
+    background: rgba(13, 17, 23, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 8px;
     padding: 6px 12px;
     font-size: 0.78rem;
     color: #e2e8f0;
     z-index: 6;
+    max-width: 72%;
   }
 
   .modal-overlay {
@@ -167,16 +169,8 @@ GAME_HTML = r"""
   }
   .card h4 { margin: 0; font-size: 0.9rem; }
 
-  .catalog-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .outfit-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
+  .catalog-list { display: flex; flex-direction: column; gap: 8px; }
+  .outfit-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .preview-card {
     display: flex;
     align-items: center;
@@ -208,13 +202,7 @@ GAME_HTML = r"""
     align-items: center;
     justify-content: center;
   }
-  .card-body {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    flex: 1;
-  }
+  .card-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
   .item-name { font-weight: 700; font-size: 0.83rem; }
   .item-sub { font-size: 0.71rem; color: #8b949e; }
 
@@ -266,9 +254,10 @@ GAME_HTML = r"""
   .btn-green { background: #238636; }
   .btn-amber { background: #b45309; }
   .btn-purple { background: #7c3aed; }
+  .btn-pink { background: #db2777; }
   .btn-red { background: #da3633; }
 
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     .hud { grid-template-columns: repeat(2, 1fr); }
     .modal-grid { grid-template-columns: 1fr; }
     .outfit-list { grid-template-columns: 1fr; }
@@ -296,6 +285,10 @@ GAME_HTML = r"""
       <span class="label">Velocidade</span>
       <span id="spdEl" class="val spd">0 km/h</span>
     </div>
+    <div class="stat">
+      <span class="label">Corrida</span>
+      <span id="raceEl" class="val rank">Livre</span>
+    </div>
   </div>
 
   <div class="stage-box" id="stage" tabindex="0">
@@ -308,12 +301,12 @@ GAME_HTML = r"""
       <div class="minimap-legend">
         <span>🏪 Carros</span>
         <span>👔 Roupas</span>
-        <span>🏖️ Praia</span>
+        <span>🏁 Pista</span>
       </div>
     </div>
 
     <div id="promptBanner" class="prompt-banner">
-      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até a loja para abrir!
+      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até a pista para correr ou até as lojas!
     </div>
 
     <!-- Loja de Carros e Tuning -->
@@ -381,8 +374,9 @@ GAME_HTML = r"""
   </div>
 
   <div class="bar">
-    <div class="hint" id="statusHint">Aproxime-se da Loja de Carros ou da Loja de Roupas no mapa para entrar.</div>
+    <div class="hint" id="statusHint">Vá até a Pista de Corrida (sul do mapa) para desafiar 2 bots do seu nível!</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button id="startRaceBtn" class="btn btn-pink" type="button" disabled>Iniciar Corrida (Pista)</button>
       <button id="toggleBtn" class="btn" type="button">Sair do Carro (E)</button>
       <button id="openClothShopBtn" class="btn btn-purple" type="button" disabled>Loja de Roupas (Longe)</button>
       <button id="openCarShopBtn" class="btn btn-amber" type="button" disabled>Loja de Carros (Longe)</button>
@@ -399,10 +393,16 @@ GAME_HTML = r"""
   var CAR_SHOP_POS = { x: 17, z: -24 };
   var CLOTH_SHOP_POS = { x: -17, z: -24 };
 
+  // Pista de corrida oval na parte sul/sudoeste do mapa
+  var TRACK_CENTER = { x: -12, z: 46 };
+  var TRACK_RX = 24;
+  var TRACK_RZ = 14;
+  var TRACK_START = { x: -12, z: 32 };
+
   var CAR_CATALOG = [
-    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 22, moneyMult: 1, w: 1.9, h: 0.72, l: 3.7, cabinL: 1.9, color: 0xe63946, style: "hatch" },
-    { id: "sport", name: "Esportivo GT", price: 320, baseSpeed: 31, moneyMult: 2, w: 2.05, h: 0.58, l: 4.2, cabinL: 1.8, color: 0x0ea5e9, style: "sport" },
-    { id: "super", name: "Supercarro V12", price: 750, baseSpeed: 40, moneyMult: 3, w: 2.15, h: 0.5, l: 4.5, cabinL: 1.6, color: 0xfacc15, style: "super" }
+    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 22, moneyMult: 1, level: 1, w: 1.9, h: 0.72, l: 3.7, cabinL: 1.9, color: 0xe63946, style: "hatch" },
+    { id: "sport", name: "Esportivo GT", price: 320, baseSpeed: 31, moneyMult: 2, level: 2, w: 2.05, h: 0.58, l: 4.2, cabinL: 1.8, color: 0x0ea5e9, style: "sport" },
+    { id: "super", name: "Supercarro V12", price: 750, baseSpeed: 40, moneyMult: 3, level: 3, w: 2.15, h: 0.5, l: 4.5, cabinL: 1.6, color: 0xfacc15, style: "super" }
   ];
 
   var PAINTS = [
@@ -415,54 +415,10 @@ GAME_HTML = r"""
   ];
 
   var OUTFIT_CATALOG = [
-    {
-      id: "calca",
-      name: "Básico com Calça",
-      tag: "Camiseta + Calça",
-      price: 0,
-      bottomType: "pants",
-      skin: 0xf5cfa0,
-      hair: 0x2b1b12,
-      top: 0x0284c7,
-      bottom: 0x1e293b,
-      cap: 0x38bdf8
-    },
-    {
-      id: "terno",
-      name: "Terno Clássico",
-      tag: "Paletó + Calça Social",
-      price: 160,
-      bottomType: "pants",
-      skin: 0xf5cfa0,
-      hair: 0x1f2937,
-      top: 0x1e293b,
-      bottom: 0x0f172a,
-      cap: 0x475569
-    },
-    {
-      id: "praia",
-      name: "Roupa de Praia",
-      tag: "Regata + Shorts Praia",
-      price: 110,
-      bottomType: "shorts",
-      skin: 0xd49a6a,
-      hair: 0x3b2314,
-      top: 0xf97316,
-      bottom: 0x06b6d4,
-      cap: 0xfef08a
-    },
-    {
-      id: "shorts",
-      name: "Básico com Shorts",
-      tag: "Camiseta + Shorts",
-      price: 80,
-      bottomType: "shorts",
-      skin: 0xe0ac69,
-      hair: 0x111827,
-      top: 0x16a34a,
-      bottom: 0x334155,
-      cap: 0x4ade80
-    }
+    { id: "calca", name: "Básico com Calça", tag: "Camiseta + Calça", price: 0, bottomType: "pants", skin: 0xf5cfa0, hair: 0x2b1b12, top: 0x0284c7, bottom: 0x1e293b, cap: 0x38bdf8 },
+    { id: "terno", name: "Terno Clássico", tag: "Paletó + Calça Social", price: 160, bottomType: "pants", skin: 0xf5cfa0, hair: 0x1f2937, top: 0x1e293b, bottom: 0x0f172a, cap: 0x475569 },
+    { id: "praia", name: "Roupa de Praia", tag: "Regata + Shorts Praia", price: 110, bottomType: "shorts", skin: 0xd49a6a, hair: 0x3b2314, top: 0xf97316, bottom: 0x06b6d4, cap: 0xfef08a },
+    { id: "shorts", name: "Básico com Shorts", tag: "Camiseta + Shorts", price: 80, bottomType: "shorts", skin: 0xe0ac69, hair: 0x111827, top: 0x16a34a, bottom: 0x334155, cap: 0x4ade80 }
   ];
 
   function createCarSVG(car, paintHex) {
@@ -516,7 +472,6 @@ GAME_HTML = r"""
     );
   }
 
-  // Texturas procedurais via Canvas
   function makeAsphaltTexture() {
     var c = document.createElement("canvas");
     c.width = 128;
@@ -575,13 +530,16 @@ GAME_HTML = r"""
   var stage = document.getElementById("stage");
   var minimapCanvas = document.getElementById("minimapCanvas");
   var mctx = minimapCanvas.getContext("2d");
+  var promptBanner = document.getElementById("promptBanner");
 
   var moneyEl = document.getElementById("moneyEl");
   var distEl = document.getElementById("distEl");
   var regionEl = document.getElementById("regionEl");
   var spdEl = document.getElementById("spdEl");
+  var raceEl = document.getElementById("raceEl");
   var modeMini = document.getElementById("modeMini");
   var statusHint = document.getElementById("statusHint");
+  var startRaceBtn = document.getElementById("startRaceBtn");
   var toggleBtn = document.getElementById("toggleBtn");
 
   var openCarShopBtn = document.getElementById("openCarShopBtn");
@@ -656,6 +614,45 @@ GAME_HTML = r"""
   mainRoadEW.receiveShadow = true;
   scene.add(mainRoadEW);
 
+  // Pista de corrida oval visual
+  var trackSegments = 48;
+  var trackMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 });
+  var curbMatA = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 });
+  var curbMatB = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+
+  for (var s = 0; s < trackSegments; s++) {
+    var a0 = (s / trackSegments) * Math.PI * 2;
+    var a1 = ((s + 1) / trackSegments) * Math.PI * 2;
+    var x0 = TRACK_CENTER.x + Math.cos(a0) * TRACK_RX;
+    var z0 = TRACK_CENTER.z + Math.sin(a0) * TRACK_RZ;
+    var x1 = TRACK_CENTER.x + Math.cos(a1) * TRACK_RX;
+    var z1 = TRACK_CENTER.z + Math.sin(a1) * TRACK_RZ;
+    var mx = (x0 + x1) / 2;
+    var mz = (z0 + z1) / 2;
+    var segLen = Math.hypot(x1 - x0, z1 - z0) + 0.6;
+    var ang = Math.atan2(x1 - x0, z1 - z0);
+
+    var seg = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.06, segLen), trackMat);
+    seg.position.set(mx, 0.03, mz);
+    seg.rotation.y = ang;
+    seg.receiveShadow = true;
+    scene.add(seg);
+
+    var curb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, segLen * 0.85), s % 2 === 0 ? curbMatA : curbMatB);
+    curb.position.set(mx + Math.cos(ang) * 4.25, 0.05, mz - Math.sin(ang) * 4.25);
+    curb.rotation.y = ang;
+    scene.add(curb);
+  }
+
+  // Faixa de largada
+  var startLine = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.0, 1.4),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  );
+  startLine.rotation.x = -Math.PI / 2;
+  startLine.position.set(TRACK_START.x, 0.07, TRACK_START.z);
+  scene.add(startLine);
+
   var sand = new THREE.Mesh(
     new THREE.PlaneGeometry(48, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ map: makeSandTexture(), roughness: 0.9 })
@@ -675,12 +672,7 @@ GAME_HTML = r"""
 
   var solidBoxes = [];
   function addSolidBox(cx, cz, w, d) {
-    solidBoxes.push({
-      minX: cx - w / 2,
-      maxX: cx + w / 2,
-      minZ: cz - d / 2,
-      maxZ: cz + d / 2
-    });
+    solidBoxes.push({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
   }
 
   function makeBuildingTex(baseColor) {
@@ -783,8 +775,7 @@ GAME_HTML = r"""
   var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
   var treeSpots = [
     [-34, -45], [-44, -36], [-56, -48], [-32, -22], [-48, -18], [-62, -26],
-    [-36, 12], [-50, 14], [-64, 8], [-34, 28], [-48, 32], [-60, 26],
-    [-38, 46], [-54, 48], [-26, -42], [-28, 38]
+    [-36, 12], [-50, 14], [-64, 8], [-46, 46], [-58, 52], [-26, -42]
   ];
   treeSpots.forEach(function (spot, idx) {
     var tg = new THREE.Group();
@@ -806,8 +797,7 @@ GAME_HTML = r"""
   var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
   var coinSpots = [
     [0, -24], [0, 14], [12, -14], [-12, -14],
-    [-42, -10], [-52, 16], [-38, 34],
-    [44, -24], [46, 12], [42, 28], [48, -42]
+    [-42, -10], [-52, 16], [44, -24], [46, 12], [42, 28], [48, -42]
   ];
   coinSpots.forEach(function (cs) {
     var cm = new THREE.Mesh(coinGeo, coinMat);
@@ -820,6 +810,40 @@ GAME_HTML = r"""
   var carGroup = new THREE.Group();
   var carBodyMat = new THREE.MeshStandardMaterial({ color: CAR_CATALOG[0].color, roughness: 0.3, metalness: 0.35 });
   scene.add(carGroup);
+
+  function createBotCarMesh(colorHex) {
+    var g = new THREE.Group();
+    var body = new THREE.Mesh(
+      new THREE.BoxGeometry(1.95, 0.65, 4.0),
+      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.35 })
+    );
+    body.position.y = 0.62;
+    body.castShadow = true;
+    g.add(body);
+
+    var cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.6, 0.52, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.2, metalness: 0.4 })
+    );
+    cabin.position.set(0, 1.16, 0.08);
+    g.add(cabin);
+
+    var wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12);
+    var wMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+    [[-0.95, 0.36, -1.25], [0.95, 0.36, -1.25], [-0.95, 0.36, 1.25], [0.95, 0.36, 1.25]].forEach(function (p) {
+      var w = new THREE.Mesh(wGeo, wMat);
+      w.rotation.z = Math.PI / 2;
+      w.position.set(p[0], p[1], p[2]);
+      g.add(w);
+    });
+    return g;
+  }
+
+  var bot1Mesh = createBotCarMesh(0xec4899);
+  var bot2Mesh = createBotCarMesh(0x10b981);
+  bot1Mesh.visible = false;
+  bot2Mesh.visible = false;
+  scene.add(bot1Mesh, bot2Mesh);
 
   function buildCarMesh(carDef, paintHex) {
     while (carGroup.children.length > 0) carGroup.remove(carGroup.children[0]);
@@ -994,6 +1018,15 @@ GAME_HTML = r"""
   var walkCycle = 0;
   var lastTime = 0;
 
+  // Estado da corrida com 2 bots nivelados
+  var raceActive = false;
+  var raceProgress = 0; // voltas completadas + fração
+  var lastTrackAngle = null;
+  var bots = [
+    { name: "Bot Alpha", angle: -Math.PI / 2, laps: 0, speedRad: 0.78, mesh: bot1Mesh, laneOffset: -1.4 },
+    { name: "Bot Beta", angle: -Math.PI / 2, laps: 0, speedRad: 0.72, mesh: bot2Mesh, laneOffset: 1.4 }
+  ];
+
   var camYaw = 0;
   var camPitch = 0.34;
   var camDist = 10.5;
@@ -1006,6 +1039,10 @@ GAME_HTML = r"""
       if (CAR_CATALOG[i].id === currentCarId) return CAR_CATALOG[i];
     }
     return CAR_CATALOG[0];
+  }
+
+  function getPlayerLevel() {
+    return getCurrentCar().level + (motorLevel - 1) * 0.45;
   }
 
   function getCurrentOutfit() {
@@ -1043,7 +1080,8 @@ GAME_HTML = r"""
     return inCar ? { x: carX, z: carZ } : { x: playerX, z: playerZ };
   }
 
-  function getRegionName(x) {
+  function getRegionName(x, z) {
+    if (Math.hypot(x - TRACK_CENTER.x, z - TRACK_CENTER.z) < 28) return "Pista de Corrida";
     if (x < -25) return "Floresta";
     if (x > 34) return "Praia";
     return "Cidade";
@@ -1063,8 +1101,67 @@ GAME_HTML = r"""
     return Math.hypot(p.x - CLOTH_SHOP_POS.x, p.z - CLOTH_SHOP_POS.z) <= SHOP_INTERACT_DIST;
   }
 
+  function isNearRaceTrack() {
+    var p = getActivePos();
+    return Math.hypot(p.x - TRACK_CENTER.x, p.z - TRACK_CENTER.z) <= 30;
+  }
+
+  function startRace() {
+    if (!isNearRaceTrack() || raceActive) return;
+    if (!inCar) {
+      inCar = true;
+      playerGroup.visible = false;
+    }
+
+    var lvl = getPlayerLevel();
+    carX = TRACK_START.x;
+    carZ = TRACK_START.z;
+    carYaw = Math.PI / 2;
+    carSpeed = 0;
+    raceActive = true;
+    raceProgress = 0;
+    lastTrackAngle = -Math.PI / 2;
+
+    // Bots nivelados com base no nível do jogador (ligeira variação entre bot 1 e bot 2)
+    var baseBotRad = 0.66 + lvl * 0.14;
+    bots[0].angle = -Math.PI / 2;
+    bots[0].laps = 0;
+    bots[0].speedRad = baseBotRad * 1.03;
+    bots[0].mesh.visible = true;
+
+    bots[1].angle = -Math.PI / 2;
+    bots[1].laps = 0;
+    bots[1].speedRad = baseBotRad * 0.96;
+    bots[1].mesh.visible = true;
+
+    promptBanner.innerHTML = "<strong>CORRIDA (1 VOLTA):</strong> Complete a volta oval à frente dos 2 bots para ganhar dinheiro!";
+    updateHUD();
+  }
+
+  function finishRace() {
+    raceActive = false;
+    bots[0].mesh.visible = false;
+    bots[1].mesh.visible = false;
+
+    var playerScore = raceProgress;
+    var b1Score = bots[0].laps + ((bots[0].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+    var b2Score = bots[1].laps + ((bots[1].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+
+    var rank = 1;
+    if (b1Score > playerScore) rank++;
+    if (b2Score > playerScore) rank++;
+
+    var lvl = getPlayerLevel();
+    var prize = rank === 1 ? Math.round(180 * lvl) : (rank === 2 ? Math.round(100 * lvl) : Math.round(50 * lvl));
+    money += prize;
+
+    promptBanner.innerHTML =
+      "<strong>Fim da Corrida!</strong> Você ficou em <strong>" + rank + "º lugar</strong> e ganhou <strong>" + formatBRL(prize) + "</strong>!";
+    updateHUD();
+  }
+
   function toggleVehicle() {
-    if (activeModal) return;
+    if (activeModal || raceActive) return;
     if (inCar) {
       inCar = false;
       carSpeed = 0;
@@ -1174,6 +1271,7 @@ GAME_HTML = r"""
   }
 
   function openModal(type) {
+    if (raceActive) return;
     if (type === "car" && !isNearCarShop()) return;
     if (type === "cloth" && !isNearClothShop()) return;
     activeModal = type;
@@ -1194,9 +1292,10 @@ GAME_HTML = r"""
 
   function updateHUD() {
     var pos = getActivePos();
-    var reg = getRegionName(pos.x);
+    var reg = getRegionName(pos.x, pos.z);
     var nearC = isNearCarShop();
     var nearR = isNearClothShop();
+    var nearT = isNearRaceTrack();
 
     moneyEl.textContent = formatBRL(money);
     distEl.textContent = Math.floor(distance) + " m";
@@ -1204,26 +1303,45 @@ GAME_HTML = r"""
     modeMini.textContent = inCar ? "CARRO" : "A PÉ";
     spdEl.textContent = inCar ? Math.round(Math.abs(carSpeed) * 4.2) + " km/h" : "7 km/h";
 
+    if (raceActive) {
+      var posRank = 1;
+      var pProg = raceProgress;
+      var b1P = bots[0].laps + ((bots[0].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+      var b2P = bots[1].laps + ((bots[1].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+      if (b1P > pProg) posRank++;
+      if (b2P > pProg) posRank++;
+      raceEl.textContent = posRank + "º (" + Math.min(100, Math.floor(raceProgress * 100)) + "%)";
+    } else {
+      raceEl.textContent = nearT ? "Pronta" : "Livre";
+    }
+
+    startRaceBtn.disabled = !nearT || raceActive;
+    startRaceBtn.textContent = raceActive ? "Corrida em Andamento" : (nearT ? "Iniciar Corrida" : "Vá até a Pista");
+
     if (inCar) {
-      toggleBtn.disabled = false;
+      toggleBtn.disabled = raceActive;
       toggleBtn.textContent = "Sair do Carro (E)";
     } else {
-      toggleBtn.disabled = !nearCar();
+      toggleBtn.disabled = !nearCar() || raceActive;
       toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Perto do Carro para entrar";
     }
 
-    openCarShopBtn.disabled = !nearC;
+    openCarShopBtn.disabled = !nearC || raceActive;
     openCarShopBtn.textContent = nearC ? "Entrar na Loja de Carros" : "Loja de Carros (Longe)";
 
-    openClothShopBtn.disabled = !nearR;
+    openClothShopBtn.disabled = !nearR || raceActive;
     openClothShopBtn.textContent = nearR ? "Entrar na Loja de Roupas" : "Loja de Roupas (Longe)";
 
-    if (nearC) {
+    if (raceActive) {
+      statusHint.textContent = "Corrida ativa contra 2 bots nivelados! Complete 1 volta na pista.";
+    } else if (nearT) {
+      statusHint.textContent = "Você está na Pista de Corrida! Clique em Iniciar Corrida para enfrentar 2 bots.";
+    } else if (nearC) {
       statusHint.textContent = "Você está perto da Loja de Carros! Clique no botão para abrir.";
     } else if (nearR) {
       statusHint.textContent = "Você está perto da Loja de Roupas! Clique no botão para abrir.";
     } else {
-      statusHint.textContent = "Região: " + reg + " • Vá até a Loja de Carros ou Roupas para usar.";
+      statusHint.textContent = "Região: " + reg + " • Vá até a pista para correr ou até as lojas para comprar.";
     }
   }
 
@@ -1251,6 +1369,14 @@ GAME_HTML = r"""
       return { x: ((wx + HALF_W) / WORLD_SIZE) * mw, y: ((wz + HALF_W) / WORLD_SIZE) * mh };
     }
 
+    // Pista no minimapa
+    var tm = toMap(TRACK_CENTER.x, TRACK_CENTER.z);
+    mctx.strokeStyle = "#f472b6";
+    mctx.lineWidth = 3;
+    mctx.beginPath();
+    mctx.ellipse(tm.x, tm.y, (TRACK_RX / WORLD_SIZE) * mw, (TRACK_RZ / WORLD_SIZE) * mh, 0, 0, Math.PI * 2);
+    mctx.stroke();
+
     var csm = toMap(CAR_SHOP_POS.x, CAR_SHOP_POS.z);
     mctx.fillStyle = "#facc15";
     mctx.fillRect(csm.x - 4, csm.y - 4, 8, 8);
@@ -1258,6 +1384,16 @@ GAME_HTML = r"""
     var rsm = toMap(CLOTH_SHOP_POS.x, CLOTH_SHOP_POS.z);
     mctx.fillStyle = "#c084fc";
     mctx.fillRect(rsm.x - 4, rsm.y - 4, 8, 8);
+
+    if (raceActive) {
+      bots.forEach(function (b) {
+        var bm = toMap(b.mesh.position.x, b.mesh.position.z);
+        mctx.fillStyle = "#10b981";
+        mctx.beginPath();
+        mctx.arc(bm.x, bm.y, 3.5, 0, Math.PI * 2);
+        mctx.fill();
+      });
+    }
 
     var cm = toMap(carX, carZ);
     mctx.fillStyle = "#ef4444";
@@ -1322,6 +1458,7 @@ GAME_HTML = r"""
     applyOutfitVisuals();
   });
 
+  startRaceBtn.addEventListener("click", startRace);
   toggleBtn.addEventListener("click", toggleVehicle);
   openCarShopBtn.addEventListener("click", function () { openModal("car"); });
   closeCarShopBtn.addEventListener("click", closeModal);
@@ -1371,6 +1508,40 @@ GAME_HTML = r"""
         while (cashAcc >= 10) {
           cashAcc -= 10;
           money += 5 * motorLevel * cur.moneyMult;
+        }
+      }
+
+      if (raceActive) {
+        var ang = Math.atan2(carZ - TRACK_CENTER.z, carX - TRACK_CENTER.x);
+        if (lastTrackAngle !== null) {
+          var diff = ang - lastTrackAngle;
+          if (diff < -Math.PI) diff += Math.PI * 2;
+          if (diff > Math.PI) diff -= Math.PI * 2;
+          if (diff > 0) {
+            raceProgress += diff / (Math.PI * 2);
+          }
+        }
+        lastTrackAngle = ang;
+
+        bots.forEach(function (b) {
+          var prevA = b.angle;
+          b.angle += b.speedRad * sec;
+          if (prevA < Math.PI / 2 && b.angle >= Math.PI / 2) {
+            b.laps += 1;
+          }
+          var rx = TRACK_RX + b.laneOffset;
+          var rz = TRACK_RZ + b.laneOffset * 0.65;
+          var bx = TRACK_CENTER.x + Math.cos(b.angle) * rx;
+          var bz = TRACK_CENTER.z + Math.sin(b.angle) * rz;
+          var nextX = TRACK_CENTER.x + Math.cos(b.angle + 0.05) * rx;
+          var nextZ = TRACK_CENTER.z + Math.sin(b.angle + 0.05) * rz;
+
+          b.mesh.position.set(bx, 0, bz);
+          b.mesh.rotation.y = Math.atan2(nextX - bx, nextZ - bz);
+        });
+
+        if (raceProgress >= 1.0) {
+          finishRace();
         }
       }
     } else {
@@ -1461,4 +1632,4 @@ GAME_HTML = r"""
 </html>
 """
 
-components.html(GAME_HTML, height=670, scrolling=False)
+components.html(GAME_HTML, height=675, scrolling=False)

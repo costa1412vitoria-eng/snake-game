@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Cidade, Floresta e Praia",
-    page_icon="🗺️",
+    page_title="Mundo 3D • Câmera no Mouse & Setas",
+    page_icon="🕹️",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Cidade, Floresta e Praia</title>
+<title>Mundo 3D • Câmera no Mouse & Setas</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -75,10 +75,11 @@ GAME_HTML = r"""
     background: #182638;
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     outline: none;
+    cursor: grab;
   }
+  .stage-box:active { cursor: grabbing; }
   canvas.main-view { display: block; width: 100%; height: 100%; }
 
-  /* Minimapa no canto superior direito */
   .minimap-card {
     position: absolute;
     top: 10px;
@@ -128,7 +129,6 @@ GAME_HTML = r"""
     z-index: 6;
   }
 
-  /* Overlay da Loja de Carros */
   .shop-overlay {
     position: absolute;
     inset: 0;
@@ -261,7 +261,7 @@ GAME_HTML = r"""
     </div>
 
     <div id="promptBanner" class="prompt-banner">
-      <strong>WASD / Setas:</strong> mover • <strong>E:</strong> sair/entrar no carro • <strong>L:</strong> Loja de Carros
+      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse (arrastar):</strong> girar câmera • <strong>E:</strong> sair/entrar • <strong>L:</strong> Loja
     </div>
 
     <div id="shopOverlay" class="shop-overlay">
@@ -297,7 +297,7 @@ GAME_HTML = r"""
   </div>
 
   <div class="bar">
-    <div class="hint" id="statusHint">Dirija livremente pela Cidade, Floresta e Praia e ganhe dinheiro.</div>
+    <div class="hint" id="statusHint">Use as setas para dirigir/andar e arraste o mouse na tela para girar a câmera.</div>
     <div style="display:flex; gap:8px;">
       <button id="toggleBtn" class="btn" type="button">Sair do Carro (E)</button>
       <button id="openShopBtn" class="btn btn-amber" type="button">Loja & Tuning (L)</button>
@@ -307,10 +307,8 @@ GAME_HTML = r"""
 
 <script>
 (function () {
-  var WORLD_SIZE = 160; // de -80 a +80 em X e Z
+  var WORLD_SIZE = 160;
   var HALF_W = WORLD_SIZE / 2;
-
-  // Posição fixa da Loja de Carros na Cidade (X = 14, Z = -12)
   var SHOP_POS = { x: 14, z: -12 };
 
   var CAR_CATALOG = [
@@ -337,7 +335,6 @@ GAME_HTML = r"""
   var regionEl = document.getElementById("regionEl");
   var spdEl = document.getElementById("spdEl");
   var modeMini = document.getElementById("modeMini");
-  var promptBanner = document.getElementById("promptBanner");
   var statusHint = document.getElementById("statusHint");
   var toggleBtn = document.getElementById("toggleBtn");
   var openShopBtn = document.getElementById("openShopBtn");
@@ -349,7 +346,6 @@ GAME_HTML = r"""
   var motorLabel = document.getElementById("motorLabel");
   var shopMoney = document.getElementById("shopMoney");
 
-  // Cena 3D
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x69b5e8);
   scene.fog = new THREE.Fog(0x7cc4f0, 55, 165);
@@ -373,7 +369,6 @@ GAME_HTML = r"""
   sun.shadow.mapSize.height = 1024;
   scene.add(sun);
 
-  // Terreno base: gramado verde
   var ground = new THREE.Mesh(
     new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0x3f8c3e, roughness: 0.92 })
@@ -383,7 +378,6 @@ GAME_HTML = r"""
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // Região da Cidade (centro-norte: X de -28 a +28, Z de -45 a +15)
   var cityPlaza = new THREE.Mesh(
     new THREE.PlaneGeometry(56, 60),
     new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 })
@@ -393,7 +387,6 @@ GAME_HTML = r"""
   cityPlaza.receiveShadow = true;
   scene.add(cityPlaza);
 
-  // Avenida principal norte-sul e transversal
   var roadMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.85 });
   var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 140), roadMat);
   mainRoadNS.rotation.x = -Math.PI / 2;
@@ -407,7 +400,6 @@ GAME_HTML = r"""
   mainRoadEW.receiveShadow = true;
   scene.add(mainRoadEW);
 
-  // Região da Praia (leste / direita: X de +32 a +80)
   var sand = new THREE.Mesh(
     new THREE.PlaneGeometry(48, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0xf3d59b, roughness: 0.9 })
@@ -425,7 +417,6 @@ GAME_HTML = r"""
   ocean.position.set(68, 0.03, 0);
   scene.add(ocean);
 
-  // Textura de prédios
   function makeBuildingTex(baseColor) {
     var c = document.createElement("canvas");
     c.width = 128;
@@ -442,7 +433,6 @@ GAME_HTML = r"""
     return new THREE.CanvasTexture(c);
   }
 
-  // Prédios da cidade (evitando a área da Loja de Carros)
   var bColors = ["#334155", "#475569", "#2c4c6e", "#4a3b5c"];
   var buildingCoords = [
     [-16, -28, 8, 12, 8], [-16, -4, 7, 9, 7], [-16, 12, 8, 10, 7],
@@ -460,7 +450,7 @@ GAME_HTML = r"""
     scene.add(mesh);
   });
 
-  // Loja de Carros FIXA e mais bonita (com base, fachada de vidro, faixa azul/dourada e letreiro)
+  // Loja de Carros fixa
   var shopGroup = new THREE.Group();
   var pad = new THREE.Mesh(
     new THREE.BoxGeometry(13.5, 0.22, 12.5),
@@ -479,7 +469,6 @@ GAME_HTML = r"""
   mainHall.receiveShadow = true;
   shopGroup.add(mainHall);
 
-  // Faixa decorativa no topo da loja
   var trim = new THREE.Mesh(
     new THREE.BoxGeometry(9.8, 0.45, 8.4),
     new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 })
@@ -487,7 +476,6 @@ GAME_HTML = r"""
   trim.position.set(0, 3.95, -0.5);
   shopGroup.add(trim);
 
-  // Vitrine iluminada na frente da loja (+Z)
   var glass = new THREE.Mesh(
     new THREE.BoxGeometry(7.6, 2.2, 0.25),
     new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0c4a6e, roughness: 0.15, metalness: 0.4 })
@@ -495,7 +483,6 @@ GAME_HTML = r"""
   glass.position.set(0, 1.45, 3.62);
   shopGroup.add(glass);
 
-  // Letreiro LOJA DE CARROS
   var signCanvas = document.createElement("canvas");
   signCanvas.width = 512;
   signCanvas.height = 96;
@@ -521,7 +508,7 @@ GAME_HTML = r"""
   shopGroup.position.set(SHOP_POS.x, 0, SHOP_POS.z);
   scene.add(shopGroup);
 
-  // Floresta (região oeste / esquerda: X < -26)
+  // Floresta
   var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
   var crownMatA = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85 });
   var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
@@ -547,7 +534,7 @@ GAME_HTML = r"""
     scene.add(tg);
   });
 
-  // Moedas espalhadas pelas regiões
+  // Moedas
   var coins = [];
   var coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16);
   var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
@@ -597,7 +584,7 @@ GAME_HTML = r"""
     });
   }
 
-  // Personagem 3D (quando fora do carro)
+  // Personagem 3D
   var playerGroup = new THREE.Group();
   var torso = new THREE.Mesh(
     new THREE.CylinderGeometry(0.28, 0.32, 0.85, 14),
@@ -617,7 +604,7 @@ GAME_HTML = r"""
   playerGroup.visible = false;
   scene.add(playerGroup);
 
-  // Estado do jogo
+  // Estado
   var keys = {};
   var inCar = true;
   var shopOpen = false;
@@ -629,16 +616,23 @@ GAME_HTML = r"""
   var currentCarId = "hatch";
   var currentPaint = CAR_CATALOG[0].color;
 
-  // Posição e orientação no mundo aberto (0, 0 é o centro da cidade; -Z é frente inicial)
   var carX = 0;
   var carZ = 4;
-  var carYaw = 0;
+  var carYaw = Math.PI; // Aponta para frente (-Z)
   var carSpeed = 0;
 
   var playerX = 0;
   var playerZ = 4;
-  var playerYaw = 0;
+  var playerYaw = Math.PI;
   var lastTime = 0;
+
+  // Câmera orbital controlada pelo mouse
+  var camYaw = 0;
+  var camPitch = 0.34;
+  var camDist = 10.5;
+  var isDragging = false;
+  var lastMouseX = 0;
+  var lastMouseY = 0;
 
   function getCurrentCar() {
     for (var i = 0; i < CAR_CATALOG.length; i++) {
@@ -679,8 +673,8 @@ GAME_HTML = r"""
     if (inCar) {
       inCar = false;
       carSpeed = 0;
-      playerX = carX - Math.cos(carYaw) * 2.2;
-      playerZ = carZ + Math.sin(carYaw) * 2.2;
+      playerX = carX - 2.1;
+      playerZ = carZ;
       playerGroup.visible = true;
       playerGroup.position.set(playerX, 0, playerZ);
     } else if (nearCar()) {
@@ -748,6 +742,7 @@ GAME_HTML = r"""
     shopOverlay.className = open ? "shop-overlay open" : "shop-overlay";
     if (open) {
       carSpeed = 0;
+      isDragging = false;
       renderShop();
     } else {
       stage.focus();
@@ -772,9 +767,9 @@ GAME_HTML = r"""
     }
 
     if (nearShop()) {
-      statusHint.textContent = "Você está perto da Loja de Carros! Aperte L ou clique em Loja & Tuning.";
+      statusHint.textContent = "Perto da Loja de Carros! Aperte L ou clique em Loja & Tuning.";
     } else {
-      statusHint.textContent = "Região: " + reg + " • Use o minimapa no canto para se localizar entre Cidade, Floresta e Praia.";
+      statusHint.textContent = "Setas (↑↓←→) movem o carro/personagem • Arraste o mouse para girar a câmera.";
     }
   }
 
@@ -783,25 +778,20 @@ GAME_HTML = r"""
     var mh = minimapCanvas.height;
     mctx.clearRect(0, 0, mw, mh);
 
-    // Fundo floresta / grama
     mctx.fillStyle = "#2b6e34";
     mctx.fillRect(0, 0, mw, mh);
 
-    // Floresta (oeste)
     mctx.fillStyle = "#1b5e20";
     mctx.fillRect(0, 0, mw * 0.34, mh);
 
-    // Praia (areia + mar no leste)
     mctx.fillStyle = "#e6c280";
     mctx.fillRect(mw * 0.7, 0, mw * 0.16, mh);
     mctx.fillStyle = "#0284c7";
     mctx.fillRect(mw * 0.86, 0, mw * 0.14, mh);
 
-    // Área da Cidade (centro)
     mctx.fillStyle = "#475569";
     mctx.fillRect(mw * 0.34, mh * 0.28, mw * 0.36, mh * 0.38);
 
-    // Ruas principais
     mctx.fillStyle = "#1e293b";
     mctx.fillRect(mw * 0.47, 0, mw * 0.06, mh);
     mctx.fillRect(mw * 0.15, mh * 0.42, mw * 0.72, mh * 0.06);
@@ -813,7 +803,6 @@ GAME_HTML = r"""
       };
     }
 
-    // Loja de Carros fixa no minimapa
     var sm = toMap(SHOP_POS.x, SHOP_POS.z);
     mctx.fillStyle = "#facc15";
     mctx.fillRect(sm.x - 5, sm.y - 5, 10, 10);
@@ -821,14 +810,12 @@ GAME_HTML = r"""
     mctx.lineWidth = 1.5;
     mctx.strokeRect(sm.x - 5, sm.y - 5, 10, 10);
 
-    // Carro no minimapa
     var cm = toMap(carX, carZ);
     mctx.fillStyle = "#ef4444";
     mctx.beginPath();
     mctx.arc(cm.x, cm.y, 4, 0, Math.PI * 2);
     mctx.fill();
 
-    // Posição do jogador (carro ou personagem a pé)
     var pm = inCar ? cm : toMap(playerX, playerZ);
     mctx.fillStyle = "#38bdf8";
     mctx.beginPath();
@@ -838,6 +825,46 @@ GAME_HTML = r"""
     mctx.lineWidth = 1.5;
     mctx.stroke();
   }
+
+  // Controles de mouse para girar a câmera
+  stage.addEventListener("mousedown", function (e) {
+    if (shopOpen) return;
+    isDragging = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    stage.focus();
+  });
+
+  window.addEventListener("mousemove", function (e) {
+    if (!isDragging || shopOpen) return;
+    var dx = e.clientX - lastMouseX;
+    var dy = e.clientY - lastMouseY;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+
+    camYaw -= dx * 0.008;
+    camPitch = Math.max(0.12, Math.min(1.15, camPitch + dy * 0.006));
+  });
+
+  window.addEventListener("mouseup", function () {
+    isDragging = false;
+  });
+
+  // Controles exclusivos pelas setas do teclado
+  window.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight" || k === " ") {
+      e.preventDefault();
+    }
+    keys[k] = true;
+    if (k === "e" || k === "E") toggleVehicle();
+    if (k === "l" || k === "L") setShopOpen(!shopOpen);
+    if (k === "Escape" && shopOpen) setShopOpen(false);
+  });
+
+  window.addEventListener("keyup", function (e) {
+    keys[e.key] = false;
+  });
 
   buyMotorBtn.addEventListener("click", function () {
     var cost = getMotorCost();
@@ -851,25 +878,14 @@ GAME_HTML = r"""
   toggleBtn.addEventListener("click", toggleVehicle);
   openShopBtn.addEventListener("click", function () { setShopOpen(true); });
   closeShopBtn.addEventListener("click", function () { setShopOpen(false); });
-  stage.addEventListener("click", function () { if (!shopOpen) stage.focus(); });
-
-  window.addEventListener("keydown", function (e) {
-    var k = e.key;
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(k) !== -1) e.preventDefault();
-    keys[k] = true;
-    if (k === "e" || k === "E") toggleVehicle();
-    if (k === "l" || k === "L") setShopOpen(!shopOpen);
-    if (k === "Escape" && shopOpen) setShopOpen(false);
-  });
-  window.addEventListener("keyup", function (e) { keys[e.key] = false; });
 
   function update(dt) {
     if (shopOpen) return;
     var sec = dt / 1000;
-    var up = keys["ArrowUp"] || keys["w"] || keys["W"];
-    var down = keys["ArrowDown"] || keys["s"] || keys["S"];
-    var left = keys["ArrowLeft"] || keys["a"] || keys["A"];
-    var right = keys["ArrowRight"] || keys["d"] || keys["D"];
+    var up = !!keys["ArrowUp"];
+    var down = !!keys["ArrowDown"];
+    var left = !!keys["ArrowLeft"];
+    var right = !!keys["ArrowRight"];
     var cur = getCurrentCar();
 
     if (inCar) {
@@ -891,7 +907,6 @@ GAME_HTML = r"""
       carX += Math.sin(carYaw) * carSpeed * sec;
       carZ += Math.cos(carYaw) * carSpeed * sec;
 
-      // Limites do mapa (sem entrar no mar fundo)
       carX = Math.max(-HALF_W + 4, Math.min(58, carX));
       carZ = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, carZ));
 
@@ -905,21 +920,24 @@ GAME_HTML = r"""
         }
       }
     } else {
-      var vx = (right ? 1 : 0) - (left ? 1 : 0);
-      var vz = (down ? 1 : 0) - (up ? 1 : 0);
-      if (vx !== 0 || vz !== 0) {
-        var len = Math.hypot(vx, vz);
-        vx /= len;
-        vz /= len;
+      // Personagem a pé controlado pelas setas em relação à direção da câmera
+      var forwardInput = (up ? 1 : 0) - (down ? 1 : 0);
+      var turnInput = (left ? 1 : 0) - (right ? 1 : 0);
+
+      if (turnInput !== 0) {
+        playerYaw += turnInput * 2.8 * sec;
+      }
+
+      if (forwardInput !== 0) {
         var pPrevX = playerX;
         var pPrevZ = playerZ;
-        playerX += vx * 7.5 * sec;
-        playerZ += vz * 7.5 * sec;
+        playerX += Math.sin(playerYaw) * forwardInput * 7.5 * sec;
+        playerZ += Math.cos(playerYaw) * forwardInput * 7.5 * sec;
         playerX = Math.max(-HALF_W + 3, Math.min(58, playerX));
         playerZ = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, playerZ));
-        playerYaw = Math.atan2(vx, vz);
         distance += Math.hypot(playerX - pPrevX, playerZ - pPrevZ) * 0.5;
       }
+
       playerGroup.position.set(playerX, 0, playerZ);
       playerGroup.rotation.y = playerYaw;
     }
@@ -939,18 +957,20 @@ GAME_HTML = r"""
       }
     }
 
-    // Câmera segue atrás do alvo ativo (carro ou personagem)
+    // Posiciona a câmera ao redor do alvo ativo usando camYaw e camPitch (mouse)
     var focusX = inCar ? carX : playerX;
     var focusZ = inCar ? carZ : playerZ;
-    var yaw = inCar ? carYaw : playerYaw;
-    var camDist = inCar ? 10.5 : 8.5;
-    var desiredX = focusX - Math.sin(yaw) * camDist;
-    var desiredZ = focusZ - Math.cos(yaw) * camDist;
+    var targetYaw = inCar ? (carYaw + camYaw) : (playerYaw + camYaw);
+    var horizDist = Math.cos(camPitch) * camDist;
+    var vertDist = Math.sin(camPitch) * camDist + 1.2;
 
-    camera.position.x += (desiredX - camera.position.x) * Math.min(1, sec * 6);
-    camera.position.z += (desiredZ - camera.position.z) * Math.min(1, sec * 6);
-    camera.position.y = inCar ? 5.6 : 5.2;
-    camera.lookAt(focusX, 1.1, focusZ);
+    var desiredX = focusX - Math.sin(targetYaw) * horizDist;
+    var desiredZ = focusZ - Math.cos(targetYaw) * horizDist;
+
+    camera.position.x += (desiredX - camera.position.x) * Math.min(1, sec * 10);
+    camera.position.y += (Math.max(1.2, vertDist) - camera.position.y) * Math.min(1, sec * 10);
+    camera.position.z += (desiredZ - camera.position.z) * Math.min(1, sec * 10);
+    camera.lookAt(focusX, 1.15, focusZ);
 
     updateHUD();
     drawMinimap();

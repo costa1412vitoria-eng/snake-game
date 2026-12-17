@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Câmera no Mouse & Setas",
-    page_icon="🕹️",
+    page_title="Mundo 3D • Personagem, Roupas & Carros",
+    page_icon="👕",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Câmera no Mouse & Setas</title>
+<title>Mundo 3D • Personagem, Roupas & Carros</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -68,7 +68,7 @@ GAME_HTML = r"""
   .stage-box {
     position: relative;
     width: 100%;
-    height: 460px;
+    height: 465px;
     border-radius: 12px;
     overflow: hidden;
     border: 2px solid #30363d;
@@ -109,11 +109,11 @@ GAME_HTML = r"""
   }
   .minimap-legend {
     margin-top: 4px;
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     color: #94a3b8;
     display: flex;
     justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
   }
 
   .prompt-banner {
@@ -129,7 +129,7 @@ GAME_HTML = r"""
     z-index: 6;
   }
 
-  .shop-overlay {
+  .modal-overlay {
     position: absolute;
     inset: 0;
     background: rgba(9, 13, 22, 0.9);
@@ -140,23 +140,23 @@ GAME_HTML = r"""
     padding: 16px;
     z-index: 12;
   }
-  .shop-overlay.open { display: flex; }
-  .shop-header {
+  .modal-overlay.open { display: flex; }
+  .modal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-bottom: 1px solid #30363d;
     padding-bottom: 8px;
   }
-  .shop-header h3 { margin: 0; font-size: 1.18rem; color: #38bdf8; }
-  .shop-grid {
+  .modal-header h3 { margin: 0; font-size: 1.15rem; color: #38bdf8; }
+  .modal-grid {
     display: grid;
     grid-template-columns: 1.2fr 1fr;
     gap: 12px;
-    margin: 12px 0;
+    margin: 10px 0;
     overflow-y: auto;
   }
-  .shop-card {
+  .card {
     background: #161b22;
     border: 1px solid #30363d;
     border-radius: 10px;
@@ -165,8 +165,8 @@ GAME_HTML = r"""
     flex-direction: column;
     gap: 8px;
   }
-  .shop-card h4 { margin: 0; font-size: 0.94rem; }
-  .car-item {
+  .card h4 { margin: 0; font-size: 0.92rem; }
+  .item-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -176,9 +176,9 @@ GAME_HTML = r"""
     padding: 8px 10px;
     gap: 8px;
   }
-  .car-info { display: flex; flex-direction: column; gap: 2px; }
-  .car-name { font-weight: 700; font-size: 0.86rem; }
-  .car-stats { font-size: 0.73rem; color: #8b949e; }
+  .item-info { display: flex; flex-direction: column; gap: 2px; }
+  .item-name { font-weight: 700; font-size: 0.86rem; }
+  .item-sub { font-size: 0.73rem; color: #8b949e; }
   .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .swatch {
     width: 26px;
@@ -193,20 +193,20 @@ GAME_HTML = r"""
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     background: #161b22;
     border: 1px solid #30363d;
     border-radius: 12px;
     padding: 9px 14px;
     flex-wrap: wrap;
   }
-  .hint { font-size: 0.8rem; color: #8b949e; }
+  .hint { font-size: 0.79rem; color: #8b949e; }
   .btn {
     border: none;
     border-radius: 8px;
-    padding: 8px 13px;
+    padding: 8px 12px;
     font-weight: 600;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     cursor: pointer;
     color: #fff;
     background: #1f6feb;
@@ -215,12 +215,13 @@ GAME_HTML = r"""
   .btn:disabled { opacity: 0.45; cursor: not-allowed; background: #30363d; }
   .btn-green { background: #238636; }
   .btn-amber { background: #b45309; }
+  .btn-purple { background: #7c3aed; }
   .btn-red { background: #da3633; }
 
   @media (max-width: 680px) {
     .hud { grid-template-columns: repeat(2, 1fr); }
-    .shop-grid { grid-template-columns: 1fr; }
-    .stage-box { height: 390px; }
+    .modal-grid { grid-template-columns: 1fr; }
+    .stage-box { height: 400px; }
   }
 </style>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -254,53 +255,86 @@ GAME_HTML = r"""
       </div>
       <canvas id="minimapCanvas" class="minimap-canvas" width="152" height="152"></canvas>
       <div class="minimap-legend">
-        <span>🏪 Loja</span>
-        <span>🌲 Mata</span>
+        <span>🏪 Carros</span>
+        <span>👕 Roupas</span>
         <span>🏖️ Praia</span>
       </div>
     </div>
 
     <div id="promptBanner" class="prompt-banner">
-      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse (arrastar):</strong> girar câmera • <strong>E:</strong> sair/entrar • <strong>L:</strong> Loja
+      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> girar câmera • <strong>E:</strong> sair/entrar • <strong>R:</strong> Roupas • <strong>L:</strong> Carros
     </div>
 
-    <div id="shopOverlay" class="shop-overlay">
-      <div class="shop-header">
-        <h3>🏪 Loja de Carros & Oficina</h3>
-        <button id="closeShopBtn" class="btn btn-red" type="button">Fechar (Esc)</button>
+    <!-- Loja de Carros e Tuning -->
+    <div id="carShopOverlay" class="modal-overlay">
+      <div class="modal-header">
+        <h3>🏪 Loja de Carros & Tuning</h3>
+        <button id="closeCarShopBtn" class="btn btn-red" type="button">Fechar (Esc)</button>
       </div>
-      <div class="shop-grid">
-        <div class="shop-card">
+      <div class="modal-grid">
+        <div class="card">
           <h4>🚘 Comprar / Trocar de Carro</h4>
           <div id="carsList" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
-        <div class="shop-card">
+        <div class="card">
           <h4>🔧 Tuning do Carro Atual</h4>
-          <div class="car-item">
-            <div class="car-info">
-              <span class="car-name" id="motorLabel">Motor Nv. 1</span>
-              <span class="car-stats">+Velocidade e +Dinheiro por distância</span>
+          <div class="item-row">
+            <div class="item-info">
+              <span class="item-name" id="motorLabel">Motor Nv. 1</span>
+              <span class="item-sub">+Velocidade e +Dinheiro por distância</span>
             </div>
             <button id="buyMotorBtn" class="btn btn-green" type="button">R$ 80</button>
           </div>
           <div>
-            <div class="car-stats" style="margin-bottom:6px;">🎨 Pintura do veículo:</div>
-            <div class="color-row" id="colorSwatches"></div>
+            <div class="item-sub" style="margin-bottom:6px;">🎨 Pintura do veículo:</div>
+            <div class="color-row" id="carColorSwatches"></div>
           </div>
         </div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:#8b949e;">
-        <span>Saldo: <strong id="shopMoney" style="color:#3fb950;">R$ 150</strong></span>
-        <span>A Loja fica fixa na Cidade — use o minimapa para voltar fácil!</span>
+        <span>Saldo: <strong id="carShopMoney" style="color:#3fb950;">R$ 150</strong></span>
+        <span>Loja de Carros fixa no mapa</span>
+      </div>
+    </div>
+
+    <!-- Loja de Roupas / Skins do Personagem -->
+    <div id="clothShopOverlay" class="modal-overlay">
+      <div class="modal-header">
+        <h3>👕 Loja de Roupas & Skins</h3>
+        <button id="closeClothShopBtn" class="btn btn-red" type="button">Fechar (Esc)</button>
+      </div>
+      <div class="modal-grid">
+        <div class="card">
+          <h4>🧥 Skins / Conjuntos do Personagem</h4>
+          <div id="skinsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+        <div class="card">
+          <h4>🧢 Boné / Estilo Extra</h4>
+          <div class="item-row">
+            <div class="item-info">
+              <span class="item-name" id="capLabel">Boné Esportivo</span>
+              <span class="item-sub">Adiciona boné na cabeça do personagem</span>
+            </div>
+            <button id="toggleCapBtn" class="btn btn-purple" type="button">Ativado</button>
+          </div>
+          <div class="item-sub" style="margin-top:4px;">
+            Dica: aperte <strong>E</strong> para sair do carro e ver seu personagem de perto andando pela cidade, floresta ou praia!
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:#8b949e;">
+        <span>Saldo: <strong id="clothShopMoney" style="color:#3fb950;">R$ 150</strong></span>
+        <span>As skins mudam roupa, calça e cabelo do personagem</span>
       </div>
     </div>
   </div>
 
   <div class="bar">
-    <div class="hint" id="statusHint">Use as setas para dirigir/andar e arraste o mouse na tela para girar a câmera.</div>
-    <div style="display:flex; gap:8px;">
+    <div class="hint" id="statusHint">Use as setas para dirigir/andar e arraste o mouse para girar a câmera.</div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button id="toggleBtn" class="btn" type="button">Sair do Carro (E)</button>
-      <button id="openShopBtn" class="btn btn-amber" type="button">Loja & Tuning (L)</button>
+      <button id="openClothShopBtn" class="btn btn-purple" type="button">Loja de Roupas (R)</button>
+      <button id="openCarShopBtn" class="btn btn-amber" type="button">Loja de Carros (L)</button>
     </div>
   </div>
 </div>
@@ -309,7 +343,8 @@ GAME_HTML = r"""
 (function () {
   var WORLD_SIZE = 160;
   var HALF_W = WORLD_SIZE / 2;
-  var SHOP_POS = { x: 14, z: -12 };
+  var CAR_SHOP_POS = { x: 14, z: -12 };
+  var CLOTH_SHOP_POS = { x: -16, z: -12 };
 
   var CAR_CATALOG = [
     { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 22, moneyMult: 1, w: 1.9, h: 0.72, l: 3.7, cabinL: 1.9, color: 0xe63946 },
@@ -326,6 +361,49 @@ GAME_HTML = r"""
     { name: "Branco", hex: 0xf8fafc, css: "#f8fafc" }
   ];
 
+  var SKIN_CATALOG = [
+    {
+      id: "casual",
+      name: "Estilo Urbano Azul",
+      price: 0,
+      skin: 0xf5cfa0,
+      hair: 0x2b1b12,
+      shirt: 0x0284c7,
+      pants: 0x1e293b,
+      cap: 0x38bdf8
+    },
+    {
+      id: "runner",
+      name: "Esportivo Neon",
+      price: 120,
+      skin: 0xe0ac69,
+      hair: 0x111827,
+      shirt: 0x16a34a,
+      pants: 0x0f172a,
+      cap: 0x4ade80
+    },
+    {
+      id: "vip",
+      name: "VIP Dourado & Roxo",
+      price: 260,
+      skin: 0xfde2c4,
+      hair: 0x4a2c18,
+      shirt: 0x7c3aed,
+      pants: 0x18181b,
+      cap: 0xfacc15
+    },
+    {
+      id: "beach",
+      name: "Praia & Verão",
+      price: 180,
+      skin: 0xc68642,
+      hair: 0x1f2937,
+      shirt: 0xf97316,
+      pants: 0x2563eb,
+      cap: 0xfef08a
+    }
+  ];
+
   var stage = document.getElementById("stage");
   var minimapCanvas = document.getElementById("minimapCanvas");
   var mctx = minimapCanvas.getContext("2d");
@@ -337,21 +415,31 @@ GAME_HTML = r"""
   var modeMini = document.getElementById("modeMini");
   var statusHint = document.getElementById("statusHint");
   var toggleBtn = document.getElementById("toggleBtn");
-  var openShopBtn = document.getElementById("openShopBtn");
-  var closeShopBtn = document.getElementById("closeShopBtn");
-  var shopOverlay = document.getElementById("shopOverlay");
+
+  var openCarShopBtn = document.getElementById("openCarShopBtn");
+  var closeCarShopBtn = document.getElementById("closeCarShopBtn");
+  var carShopOverlay = document.getElementById("carShopOverlay");
   var carsListEl = document.getElementById("carsList");
-  var colorSwatchesEl = document.getElementById("colorSwatches");
+  var carColorSwatchesEl = document.getElementById("carColorSwatches");
   var buyMotorBtn = document.getElementById("buyMotorBtn");
   var motorLabel = document.getElementById("motorLabel");
-  var shopMoney = document.getElementById("shopMoney");
+  var carShopMoney = document.getElementById("carShopMoney");
 
+  var openClothShopBtn = document.getElementById("openClothShopBtn");
+  var closeClothShopBtn = document.getElementById("closeClothShopBtn");
+  var clothShopOverlay = document.getElementById("clothShopOverlay");
+  var skinsListEl = document.getElementById("skinsList");
+  var toggleCapBtn = document.getElementById("toggleCapBtn");
+  var capLabel = document.getElementById("capLabel");
+  var clothShopMoney = document.getElementById("clothShopMoney");
+
+  // Cena 3D
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x69b5e8);
   scene.fog = new THREE.Fog(0x7cc4f0, 55, 165);
 
   var width = stage.clientWidth || 840;
-  var height = stage.clientHeight || 460;
+  var height = stage.clientHeight || 465;
   var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 260);
 
   var renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -361,14 +449,15 @@ GAME_HTML = r"""
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x2d4a32, 0.85));
-  var sun = new THREE.DirectionalLight(0xfff5d6, 1.0);
+  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x2d4a32, 0.88));
+  var sun = new THREE.DirectionalLight(0xfff5d6, 1.05);
   sun.position.set(35, 55, 28);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 1024;
   sun.shadow.mapSize.height = 1024;
   scene.add(sun);
 
+  // Terreno
   var ground = new THREE.Mesh(
     new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0x3f8c3e, roughness: 0.92 })
@@ -379,7 +468,7 @@ GAME_HTML = r"""
   scene.add(ground);
 
   var cityPlaza = new THREE.Mesh(
-    new THREE.PlaneGeometry(56, 60),
+    new THREE.PlaneGeometry(58, 60),
     new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 })
   );
   cityPlaza.rotation.x = -Math.PI / 2;
@@ -396,10 +485,11 @@ GAME_HTML = r"""
 
   var mainRoadEW = new THREE.Mesh(new THREE.PlaneGeometry(130, 9), roadMat);
   mainRoadEW.rotation.x = -Math.PI / 2;
-  mainRoadEW.position.set(10, 0.02, -12);
+  mainRoadEW.position.set(0, 0.02, -12);
   mainRoadEW.receiveShadow = true;
   scene.add(mainRoadEW);
 
+  // Praia
   var sand = new THREE.Mesh(
     new THREE.PlaneGeometry(48, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0xf3d59b, roughness: 0.9 })
@@ -435,7 +525,7 @@ GAME_HTML = r"""
 
   var bColors = ["#334155", "#475569", "#2c4c6e", "#4a3b5c"];
   var buildingCoords = [
-    [-16, -28, 8, 12, 8], [-16, -4, 7, 9, 7], [-16, 12, 8, 10, 7],
+    [-16, -30, 8, 12, 8], [-16, 8, 8, 10, 7],
     [14, -30, 8, 11, 7], [24, -26, 7, 14, 7], [24, 6, 8, 9, 7]
   ];
   buildingCoords.forEach(function (bc, idx) {
@@ -450,69 +540,76 @@ GAME_HTML = r"""
     scene.add(mesh);
   });
 
-  // Loja de Carros fixa
-  var shopGroup = new THREE.Group();
-  var pad = new THREE.Mesh(
-    new THREE.BoxGeometry(13.5, 0.22, 12.5),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 })
-  );
-  pad.position.y = 0.11;
-  pad.receiveShadow = true;
-  shopGroup.add(pad);
+  function makeSignBoard(text, bg, border) {
+    var c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 96;
+    var g = c.getContext("2d");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 512, 96);
+    g.strokeStyle = border;
+    g.lineWidth = 6;
+    g.strokeRect(4, 4, 504, 88);
+    g.fillStyle = "#f8fafc";
+    g.font = "bold 34px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 256, 50);
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.2, 1.5),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })
+    );
+    return m;
+  }
 
-  var mainHall = new THREE.Mesh(
-    new THREE.BoxGeometry(9.6, 3.8, 8.2),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.15 })
-  );
-  mainHall.position.set(0, 2.0, -0.5);
-  mainHall.castShadow = true;
-  mainHall.receiveShadow = true;
-  shopGroup.add(mainHall);
+  // Loja de Carros fixa (direita da cidade)
+  var carShopGroup = new THREE.Group();
+  var cPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.22, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+  cPad.position.y = 0.11;
+  cPad.receiveShadow = true;
+  carShopGroup.add(cPad);
 
-  var trim = new THREE.Mesh(
-    new THREE.BoxGeometry(9.8, 0.45, 8.4),
-    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 })
-  );
-  trim.position.set(0, 3.95, -0.5);
-  shopGroup.add(trim);
+  var cHall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.6, 7.8), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
+  cHall.position.set(0, 1.9, -0.4);
+  cHall.castShadow = true;
+  carShopGroup.add(cHall);
 
-  var glass = new THREE.Mesh(
-    new THREE.BoxGeometry(7.6, 2.2, 0.25),
-    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0c4a6e, roughness: 0.15, metalness: 0.4 })
-  );
-  glass.position.set(0, 1.45, 3.62);
-  shopGroup.add(glass);
+  var cTrim = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.4, 8.0), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 }));
+  cTrim.position.set(0, 3.8, -0.4);
+  carShopGroup.add(cTrim);
 
-  var signCanvas = document.createElement("canvas");
-  signCanvas.width = 512;
-  signCanvas.height = 96;
-  var sg = signCanvas.getContext("2d");
-  sg.fillStyle = "#0f172a";
-  sg.fillRect(0, 0, 512, 96);
-  sg.strokeStyle = "#facc15";
-  sg.lineWidth = 6;
-  sg.strokeRect(4, 4, 504, 88);
-  sg.fillStyle = "#f8fafc";
-  sg.font = "bold 36px sans-serif";
-  sg.textAlign = "center";
-  sg.textBaseline = "middle";
-  sg.fillText("LOJA DE CARROS & TUNING", 256, 50);
+  var cSign = makeSignBoard("LOJA DE CARROS", "#0f172a", "#facc15");
+  cSign.position.set(0, 4.7, 3.45);
+  carShopGroup.add(cSign);
+  carShopGroup.position.set(CAR_SHOP_POS.x, 0, CAR_SHOP_POS.z);
+  scene.add(carShopGroup);
 
-  var signBoard = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.6, 1.55),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signCanvas) })
-  );
-  signBoard.position.set(0, 4.95, 3.65);
-  shopGroup.add(signBoard);
+  // Loja de Roupas fixa (esquerda da cidade)
+  var clothShopGroup = new THREE.Group();
+  var rPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.22, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+  rPad.position.y = 0.11;
+  rPad.receiveShadow = true;
+  clothShopGroup.add(rPad);
 
-  shopGroup.position.set(SHOP_POS.x, 0, SHOP_POS.z);
-  scene.add(shopGroup);
+  var rHall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.6, 7.8), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
+  rHall.position.set(0, 1.9, -0.4);
+  rHall.castShadow = true;
+  clothShopGroup.add(rHall);
+
+  var rTrim = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.4, 8.0), new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35 }));
+  rTrim.position.set(0, 3.8, -0.4);
+  clothShopGroup.add(rTrim);
+
+  var rSign = makeSignBoard("LOJA DE ROUPAS", "#1e1b4b", "#c084fc");
+  rSign.position.set(0, 4.7, 3.45);
+  clothShopGroup.add(rSign);
+  clothShopGroup.position.set(CLOTH_SHOP_POS.x, 0, CLOTH_SHOP_POS.z);
+  scene.add(clothShopGroup);
 
   // Floresta
   var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
   var crownMatA = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85 });
   var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
-
   var treeSpots = [
     [-34, -45], [-44, -36], [-56, -48], [-32, -22], [-48, -18], [-62, -26],
     [-36, 4], [-50, 8], [-64, -2], [-34, 24], [-48, 28], [-60, 22],
@@ -584,30 +681,94 @@ GAME_HTML = r"""
     });
   }
 
-  // Personagem 3D
+  // Personagem 3D detalhado (com rosto, cabelo/boné, tronco, braços e pernas)
   var playerGroup = new THREE.Group();
-  var torso = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.28, 0.32, 0.85, 14),
-    new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
-  );
-  torso.position.y = 0.68;
-  torso.castShadow = true;
-  playerGroup.add(torso);
+  var skinMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].skin, roughness: 0.5 });
+  var hairMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].hair, roughness: 0.75 });
+  var shirtMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].shirt, roughness: 0.6 });
+  var pantsMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].pants, roughness: 0.7 });
+  var capMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].cap, roughness: 0.45 });
 
-  var pHead = new THREE.Mesh(
-    new THREE.SphereGeometry(0.28, 16, 16),
-    new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 })
-  );
-  pHead.position.y = 1.35;
-  pHead.castShadow = true;
-  playerGroup.add(pHead);
+  // Tronco (camiseta)
+  var torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.76, 0.38), shirtMat);
+  torsoMesh.position.y = 1.12;
+  torsoMesh.castShadow = true;
+  playerGroup.add(torsoMesh);
+
+  // Cabeça
+  var headGroup = new THREE.Group();
+  headGroup.position.set(0, 1.82, 0);
+  var headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), skinMat);
+  headMesh.castShadow = true;
+  headGroup.add(headMesh);
+
+  // Cabelo na parte superior/traseira
+  var hairMesh = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.2, 0.59), hairMat);
+  hairMesh.position.set(0, 0.24, -0.02);
+  headGroup.add(hairMesh);
+
+  // Boné (opcional na loja de roupas)
+  var capGroup = new THREE.Group();
+  var capTop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.58), capMat);
+  capTop.position.set(0, 0.33, -0.02);
+  capGroup.add(capTop);
+  var capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.06, 0.28), capMat);
+  capBrim.position.set(0, 0.27, 0.34);
+  capGroup.add(capBrim);
+  headGroup.add(capGroup);
+
+  // Rosto: olhos, sobrancelhas, nariz e boca (frente em +Z)
+  var eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  var pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+  var browMat = new THREE.MeshBasicMaterial({ color: 0x1f2937 });
+  var mouthMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+
+  var leftEyeW = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.03), eyeWhiteMat);
+  leftEyeW.position.set(-0.13, 0.05, 0.285);
+  var rightEyeW = leftEyeW.clone();
+  rightEyeW.position.x = 0.13;
+
+  var leftPupil = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.035), pupilMat);
+  leftPupil.position.set(-0.12, 0.04, 0.29);
+  var rightPupil = leftPupil.clone();
+  rightPupil.position.x = 0.12;
+
+  var leftBrow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.035), browMat);
+  leftBrow.position.set(-0.13, 0.13, 0.288);
+  var rightBrow = leftBrow.clone();
+  rightBrow.position.x = 0.13;
+
+  var noseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.07), skinMat);
+  noseMesh.position.set(0, -0.02, 0.31);
+
+  var mouthMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.035), mouthMat);
+  mouthMesh.position.set(0, -0.14, 0.288);
+
+  headGroup.add(leftEyeW, rightEyeW, leftPupil, rightPupil, leftBrow, rightBrow, noseMesh, mouthMesh);
+  playerGroup.add(headGroup);
+
+  // Braços
+  var leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), skinMat);
+  leftArm.position.set(-0.46, 1.12, 0);
+  leftArm.castShadow = true;
+  var rightArm = leftArm.clone();
+  rightArm.position.x = 0.46;
+
+  // Pernas (calça)
+  var leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 0.28), pantsMat);
+  leftLeg.position.set(-0.18, 0.38, 0);
+  leftLeg.castShadow = true;
+  var rightLeg = leftLeg.clone();
+  rightLeg.position.x = 0.18;
+
+  playerGroup.add(leftArm, rightArm, leftLeg, rightLeg);
   playerGroup.visible = false;
   scene.add(playerGroup);
 
   // Estado
   var keys = {};
   var inCar = true;
-  var shopOpen = false;
+  var activeModal = null; // null | "car" | "cloth"
   var money = 150;
   var distance = 0;
   var cashAcc = 0;
@@ -616,17 +777,22 @@ GAME_HTML = r"""
   var currentCarId = "hatch";
   var currentPaint = CAR_CATALOG[0].color;
 
+  var ownedSkins = { casual: true, runner: false, vip: false, beach: false };
+  var currentSkinId = "casual";
+  var capEnabled = true;
+
   var carX = 0;
   var carZ = 4;
-  var carYaw = Math.PI; // Aponta para frente (-Z)
+  var carYaw = Math.PI;
   var carSpeed = 0;
 
   var playerX = 0;
   var playerZ = 4;
   var playerYaw = Math.PI;
+  var walkCycle = 0;
   var lastTime = 0;
 
-  // Câmera orbital controlada pelo mouse
+  // Câmera no mouse
   var camYaw = 0;
   var camPitch = 0.34;
   var camDist = 10.5;
@@ -639,6 +805,25 @@ GAME_HTML = r"""
       if (CAR_CATALOG[i].id === currentCarId) return CAR_CATALOG[i];
     }
     return CAR_CATALOG[0];
+  }
+
+  function getCurrentSkin() {
+    for (var i = 0; i < SKIN_CATALOG.length; i++) {
+      if (SKIN_CATALOG[i].id === currentSkinId) return SKIN_CATALOG[i];
+    }
+    return SKIN_CATALOG[0];
+  }
+
+  function applySkinVisuals() {
+    var sk = getCurrentSkin();
+    skinMat.color.setHex(sk.skin);
+    hairMat.color.setHex(sk.hair);
+    shirtMat.color.setHex(sk.shirt);
+    pantsMat.color.setHex(sk.pants);
+    capMat.color.setHex(sk.cap);
+    capGroup.visible = capEnabled;
+    capLabel.textContent = capEnabled ? "Boné Ativado" : "Sem Boné";
+    toggleCapBtn.textContent = capEnabled ? "Tirar Boné" : "Colocar Boné";
   }
 
   function formatBRL(v) {
@@ -663,13 +848,8 @@ GAME_HTML = r"""
     return Math.hypot(playerX - carX, playerZ - carZ) <= 3.8;
   }
 
-  function nearShop() {
-    var p = getActivePos();
-    return Math.hypot(p.x - SHOP_POS.x, p.z - (SHOP_POS.z + 4.5)) <= 7.5;
-  }
-
   function toggleVehicle() {
-    if (shopOpen) return;
+    if (activeModal) return;
     if (inCar) {
       inCar = false;
       carSpeed = 0;
@@ -684,8 +864,8 @@ GAME_HTML = r"""
     updateHUD();
   }
 
-  function renderShop() {
-    shopMoney.textContent = formatBRL(money);
+  function renderCarShop() {
+    carShopMoney.textContent = formatBRL(money);
     motorLabel.textContent = "Motor Nv. " + motorLevel;
     var mCost = getMotorCost();
     buyMotorBtn.textContent = formatBRL(mCost);
@@ -696,11 +876,11 @@ GAME_HTML = r"""
       var owned = !!ownedCars[car.id];
       var equipped = currentCarId === car.id;
       var row = document.createElement("div");
-      row.className = "car-item";
+      row.className = "item-row";
       row.innerHTML =
-        '<div class="car-info">' +
-          '<span class="car-name">' + car.name + '</span>' +
-          '<span class="car-stats">Vel. ' + car.baseSpeed + ' • Ganho ' + car.moneyMult + 'x</span>' +
+        '<div class="item-info">' +
+          '<span class="item-name">' + car.name + '</span>' +
+          '<span class="item-sub">Vel. ' + car.baseSpeed + ' • Ganho ' + car.moneyMult + 'x</span>' +
         '</div>' +
         '<button class="btn ' + (owned ? (equipped ? '' : 'btn-green') : 'btn-amber') + '" type="button" ' +
           (equipped ? 'disabled' : (!owned && money < car.price ? 'disabled' : '')) + '>' +
@@ -717,13 +897,13 @@ GAME_HTML = r"""
           currentPaint = car.color;
           buildCarMesh(car, currentPaint);
         }
-        renderShop();
+        renderCarShop();
         updateHUD();
       });
       carsListEl.appendChild(row);
     });
 
-    colorSwatchesEl.innerHTML = "";
+    carColorSwatchesEl.innerHTML = "";
     PAINTS.forEach(function (p) {
       var sw = document.createElement("div");
       sw.className = "swatch";
@@ -733,20 +913,61 @@ GAME_HTML = r"""
         currentPaint = p.hex;
         carBodyMat.color.setHex(p.hex);
       });
-      colorSwatchesEl.appendChild(sw);
+      carColorSwatchesEl.appendChild(sw);
     });
   }
 
-  function setShopOpen(open) {
-    shopOpen = open;
-    shopOverlay.className = open ? "shop-overlay open" : "shop-overlay";
-    if (open) {
-      carSpeed = 0;
-      isDragging = false;
-      renderShop();
-    } else {
-      stage.focus();
-    }
+  function renderClothShop() {
+    clothShopMoney.textContent = formatBRL(money);
+    applySkinVisuals();
+
+    skinsListEl.innerHTML = "";
+    SKIN_CATALOG.forEach(function (sk) {
+      var owned = !!ownedSkins[sk.id];
+      var equipped = currentSkinId === sk.id;
+      var row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML =
+        '<div class="item-info">' +
+          '<span class="item-name">' + sk.name + '</span>' +
+          '<span class="item-sub">Visual completo do personagem</span>' +
+        '</div>' +
+        '<button class="btn ' + (owned ? (equipped ? '' : 'btn-green') : 'btn-purple') + '" type="button" ' +
+          (equipped ? 'disabled' : (!owned && money < sk.price ? 'disabled' : '')) + '>' +
+          (equipped ? 'Vestindo' : (owned ? 'Vestir' : formatBRL(sk.price))) +
+        '</button>';
+      row.querySelector("button").addEventListener("click", function () {
+        if (owned) {
+          currentSkinId = sk.id;
+          applySkinVisuals();
+        } else if (money >= sk.price) {
+          money -= sk.price;
+          ownedSkins[sk.id] = true;
+          currentSkinId = sk.id;
+          applySkinVisuals();
+        }
+        renderClothShop();
+        updateHUD();
+      });
+      skinsListEl.appendChild(row);
+    });
+  }
+
+  function openModal(type) {
+    activeModal = type;
+    carSpeed = 0;
+    isDragging = false;
+    carShopOverlay.className = type === "car" ? "modal-overlay open" : "modal-overlay";
+    clothShopOverlay.className = type === "cloth" ? "modal-overlay open" : "modal-overlay";
+    if (type === "car") renderCarShop();
+    if (type === "cloth") renderClothShop();
+  }
+
+  function closeModal() {
+    activeModal = null;
+    carShopOverlay.className = "modal-overlay";
+    clothShopOverlay.className = "modal-overlay";
+    stage.focus();
   }
 
   function updateHUD() {
@@ -765,12 +986,7 @@ GAME_HTML = r"""
       toggleBtn.disabled = !nearCar();
       toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Perto do Carro para entrar";
     }
-
-    if (nearShop()) {
-      statusHint.textContent = "Perto da Loja de Carros! Aperte L ou clique em Loja & Tuning.";
-    } else {
-      statusHint.textContent = "Setas (↑↓←→) movem o carro/personagem • Arraste o mouse para girar a câmera.";
-    }
+    statusHint.textContent = "Região: " + reg + " • Aperte E para andar a pé e ver o personagem, R para Roupas e L para Carros.";
   }
 
   function drawMinimap() {
@@ -780,35 +996,29 @@ GAME_HTML = r"""
 
     mctx.fillStyle = "#2b6e34";
     mctx.fillRect(0, 0, mw, mh);
-
     mctx.fillStyle = "#1b5e20";
     mctx.fillRect(0, 0, mw * 0.34, mh);
-
     mctx.fillStyle = "#e6c280";
     mctx.fillRect(mw * 0.7, 0, mw * 0.16, mh);
     mctx.fillStyle = "#0284c7";
     mctx.fillRect(mw * 0.86, 0, mw * 0.14, mh);
-
     mctx.fillStyle = "#475569";
     mctx.fillRect(mw * 0.34, mh * 0.28, mw * 0.36, mh * 0.38);
-
     mctx.fillStyle = "#1e293b";
     mctx.fillRect(mw * 0.47, 0, mw * 0.06, mh);
     mctx.fillRect(mw * 0.15, mh * 0.42, mw * 0.72, mh * 0.06);
 
     function toMap(wx, wz) {
-      return {
-        x: ((wx + HALF_W) / WORLD_SIZE) * mw,
-        y: ((wz + HALF_W) / WORLD_SIZE) * mh
-      };
+      return { x: ((wx + HALF_W) / WORLD_SIZE) * mw, y: ((wz + HALF_W) / WORLD_SIZE) * mh };
     }
 
-    var sm = toMap(SHOP_POS.x, SHOP_POS.z);
+    var csm = toMap(CAR_SHOP_POS.x, CAR_SHOP_POS.z);
     mctx.fillStyle = "#facc15";
-    mctx.fillRect(sm.x - 5, sm.y - 5, 10, 10);
-    mctx.strokeStyle = "#0f172a";
-    mctx.lineWidth = 1.5;
-    mctx.strokeRect(sm.x - 5, sm.y - 5, 10, 10);
+    mctx.fillRect(csm.x - 4, csm.y - 4, 8, 8);
+
+    var rsm = toMap(CLOTH_SHOP_POS.x, CLOTH_SHOP_POS.z);
+    mctx.fillStyle = "#c084fc";
+    mctx.fillRect(rsm.x - 4, rsm.y - 4, 8, 8);
 
     var cm = toMap(carX, carZ);
     mctx.fillStyle = "#ef4444";
@@ -826,9 +1036,8 @@ GAME_HTML = r"""
     mctx.stroke();
   }
 
-  // Controles de mouse para girar a câmera
   stage.addEventListener("mousedown", function (e) {
-    if (shopOpen) return;
+    if (activeModal) return;
     isDragging = true;
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
@@ -836,21 +1045,17 @@ GAME_HTML = r"""
   });
 
   window.addEventListener("mousemove", function (e) {
-    if (!isDragging || shopOpen) return;
+    if (!isDragging || activeModal) return;
     var dx = e.clientX - lastMouseX;
     var dy = e.clientY - lastMouseY;
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
-
     camYaw -= dx * 0.008;
     camPitch = Math.max(0.12, Math.min(1.15, camPitch + dy * 0.006));
   });
 
-  window.addEventListener("mouseup", function () {
-    isDragging = false;
-  });
+  window.addEventListener("mouseup", function () { isDragging = false; });
 
-  // Controles exclusivos pelas setas do teclado
   window.addEventListener("keydown", function (e) {
     var k = e.key;
     if (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight" || k === " ") {
@@ -858,29 +1063,36 @@ GAME_HTML = r"""
     }
     keys[k] = true;
     if (k === "e" || k === "E") toggleVehicle();
-    if (k === "l" || k === "L") setShopOpen(!shopOpen);
-    if (k === "Escape" && shopOpen) setShopOpen(false);
+    if (k === "l" || k === "L") openModal(activeModal === "car" ? null : "car");
+    if (k === "r" || k === "R") openModal(activeModal === "cloth" ? null : "cloth");
+    if (k === "Escape" && activeModal) closeModal();
   });
 
-  window.addEventListener("keyup", function (e) {
-    keys[e.key] = false;
-  });
+  window.addEventListener("keyup", function (e) { keys[e.key] = false; });
 
   buyMotorBtn.addEventListener("click", function () {
     var cost = getMotorCost();
     if (money >= cost) {
       money -= cost;
       motorLevel += 1;
-      renderShop();
+      renderCarShop();
       updateHUD();
     }
   });
+
+  toggleCapBtn.addEventListener("click", function () {
+    capEnabled = !capEnabled;
+    applySkinVisuals();
+  });
+
   toggleBtn.addEventListener("click", toggleVehicle);
-  openShopBtn.addEventListener("click", function () { setShopOpen(true); });
-  closeShopBtn.addEventListener("click", function () { setShopOpen(false); });
+  openCarShopBtn.addEventListener("click", function () { openModal("car"); });
+  closeCarShopBtn.addEventListener("click", closeModal);
+  openClothShopBtn.addEventListener("click", function () { openModal("cloth"); });
+  closeClothShopBtn.addEventListener("click", closeModal);
 
   function update(dt) {
-    if (shopOpen) return;
+    if (activeModal) return;
     var sec = dt / 1000;
     var up = !!keys["ArrowUp"];
     var down = !!keys["ArrowDown"];
@@ -920,7 +1132,6 @@ GAME_HTML = r"""
         }
       }
     } else {
-      // Personagem a pé controlado pelas setas em relação à direção da câmera
       var forwardInput = (up ? 1 : 0) - (down ? 1 : 0);
       var turnInput = (left ? 1 : 0) - (right ? 1 : 0);
 
@@ -936,7 +1147,17 @@ GAME_HTML = r"""
         playerX = Math.max(-HALF_W + 3, Math.min(58, playerX));
         playerZ = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, playerZ));
         distance += Math.hypot(playerX - pPrevX, playerZ - pPrevZ) * 0.5;
+        walkCycle += sec * 11 * forwardInput;
+      } else {
+        walkCycle = 0;
       }
+
+      // Animação suave de braços e pernas ao andar
+      var swing = Math.sin(walkCycle) * 0.55;
+      leftLeg.rotation.x = swing;
+      rightLeg.rotation.x = -swing;
+      leftArm.rotation.x = -swing * 0.7;
+      rightArm.rotation.x = swing * 0.7;
 
       playerGroup.position.set(playerX, 0, playerZ);
       playerGroup.rotation.y = playerYaw;
@@ -945,7 +1166,6 @@ GAME_HTML = r"""
     carGroup.position.set(carX, 0, carZ);
     carGroup.rotation.y = carYaw;
 
-    // Coleta de moedas
     var active = getActivePos();
     for (var c = 0; c < coins.length; c++) {
       var coin = coins[c];
@@ -957,12 +1177,12 @@ GAME_HTML = r"""
       }
     }
 
-    // Posiciona a câmera ao redor do alvo ativo usando camYaw e camPitch (mouse)
     var focusX = inCar ? carX : playerX;
     var focusZ = inCar ? carZ : playerZ;
     var targetYaw = inCar ? (carYaw + camYaw) : (playerYaw + camYaw);
-    var horizDist = Math.cos(camPitch) * camDist;
-    var vertDist = Math.sin(camPitch) * camDist + 1.2;
+    var distNow = inCar ? camDist : 6.8;
+    var horizDist = Math.cos(camPitch) * distNow;
+    var vertDist = Math.sin(camPitch) * distNow + (inCar ? 1.2 : 1.5);
 
     var desiredX = focusX - Math.sin(targetYaw) * horizDist;
     var desiredZ = focusZ - Math.cos(targetYaw) * horizDist;
@@ -970,7 +1190,7 @@ GAME_HTML = r"""
     camera.position.x += (desiredX - camera.position.x) * Math.min(1, sec * 10);
     camera.position.y += (Math.max(1.2, vertDist) - camera.position.y) * Math.min(1, sec * 10);
     camera.position.z += (desiredZ - camera.position.z) * Math.min(1, sec * 10);
-    camera.lookAt(focusX, 1.15, focusZ);
+    camera.lookAt(focusX, inCar ? 1.15 : 1.45, focusZ);
 
     updateHUD();
     drawMinimap();
@@ -986,6 +1206,7 @@ GAME_HTML = r"""
   }
 
   buildCarMesh(CAR_CATALOG[0], currentPaint);
+  applySkinVisuals();
   updateHUD();
   drawMinimap();
   stage.focus();
@@ -996,4 +1217,4 @@ GAME_HTML = r"""
 </html>
 """
 
-components.html(GAME_HTML, height=655, scrolling=False)
+components.html(GAME_HTML, height=660, scrolling=False)

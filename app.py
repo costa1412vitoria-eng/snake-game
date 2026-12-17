@@ -2,7 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Contagem, Bots Equilibrados & Resultado",
+    page_title="Mundo 3D • Arco de Largada & Bots Mais Lentos",
     page_icon="🏁",
     layout="centered",
 )
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Contagem, Bots Equilibrados & Resultado</title>
+<title>Mundo 3D • Arco de Largada & Bots Mais Lentos</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -349,7 +349,7 @@ GAME_HTML = r"""
     </div>
 
     <div id="promptBanner" class="prompt-banner">
-      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até o circuito/ponte para correr!
+      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até o arco de largada para correr!
     </div>
 
     <!-- Tela de Resultado da Corrida -->
@@ -430,7 +430,7 @@ GAME_HTML = r"""
   </div>
 
   <div class="bar">
-    <div class="hint" id="statusHint">Vá até a pista ao redor do mapa (ou perto da ponte) para iniciar uma corrida!</div>
+    <div class="hint" id="statusHint">Vá até o arco de largada ao redor do mapa para iniciar uma corrida!</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button id="startRaceBtn" class="btn btn-pink" type="button" disabled>Iniciar Corrida</button>
       <button id="toggleBtn" class="btn" type="button">Sair do Carro (E)</button>
@@ -719,12 +719,14 @@ GAME_HTML = r"""
   ocean.position.set(72, 0.03, 0);
   scene.add(ocean);
 
-  var trackMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 });
-  var bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.2 });
-  var railMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+  var trackMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.72 });
+  var centerLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  var bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.52, metalness: 0.25 });
+  var railMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
   var pillarMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
-  var curbMatA = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 });
-  var curbMatB = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+  var curbMatA = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.55 });
+  var curbMatB = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+  var bollardMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
 
   var sampledPoints = [];
   var stepsPerSeg = 14;
@@ -751,7 +753,7 @@ GAME_HTML = r"""
 
     var isBridge = my > 0.25;
     var segMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(8.6, isBridge ? 0.28 : 0.08, segLen),
+      new THREE.BoxGeometry(8.8, isBridge ? 0.28 : 0.08, segLen),
       isBridge ? bridgeDeckMat : trackMat
     );
     segMesh.position.set(mx, my + 0.04, mz);
@@ -761,15 +763,25 @@ GAME_HTML = r"""
     segMesh.receiveShadow = true;
     scene.add(segMesh);
 
+    // Faixa pontilhada central elegante na pista
+    if (k % 2 === 0) {
+      var dash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, segLen * 0.45), centerLineMat);
+      dash.position.set(mx, my + (isBridge ? 0.19 : 0.09), mz);
+      dash.rotation.order = "YXZ";
+      dash.rotation.y = ang;
+      dash.rotation.x = pitch;
+      scene.add(dash);
+    }
+
     if (isBridge) {
-      var leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, segLen), railMat);
-      leftRail.position.set(mx - Math.cos(ang) * 4.2, my + 0.45, mz + Math.sin(ang) * 4.2);
+      var leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.72, segLen), railMat);
+      leftRail.position.set(mx - Math.cos(ang) * 4.25, my + 0.46, mz + Math.sin(ang) * 4.25);
       leftRail.rotation.order = "YXZ";
       leftRail.rotation.y = ang;
       leftRail.rotation.x = pitch;
 
-      var rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, segLen), railMat);
-      rightRail.position.set(mx + Math.cos(ang) * 4.2, my + 0.45, mz - Math.sin(ang) * 4.2);
+      var rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.72, segLen), railMat);
+      rightRail.position.set(mx + Math.cos(ang) * 4.25, my + 0.46, mz - Math.sin(ang) * 4.25);
       rightRail.rotation.order = "YXZ";
       rightRail.rotation.y = ang;
       rightRail.rotation.x = pitch;
@@ -782,24 +794,86 @@ GAME_HTML = r"""
         scene.add(pillar);
       }
     } else {
-      var curb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, segLen * 0.82), k % 2 === 0 ? curbMatA : curbMatB);
-      curb.position.set(mx + Math.cos(ang) * 4.4, my + 0.06, mz - Math.sin(ang) * 4.4);
-      curb.rotation.y = ang;
-      scene.add(curb);
+      var curbRight = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.13, segLen * 0.85), k % 2 === 0 ? curbMatA : curbMatB);
+      curbRight.position.set(mx + Math.cos(ang) * 4.5, my + 0.065, mz - Math.sin(ang) * 4.5);
+      curbRight.rotation.y = ang;
+
+      var curbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.13, segLen * 0.85), k % 2 === 0 ? curbMatB : curbMatA);
+      curbLeft.position.set(mx - Math.cos(ang) * 4.5, my + 0.065, mz + Math.sin(ang) * 4.5);
+      curbLeft.rotation.y = ang;
+      scene.add(curbRight, curbLeft);
+
+      if (k % 6 === 0) {
+        var post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.9, 8), bollardMat);
+        post.position.set(mx + Math.cos(ang) * 4.85, my + 0.45, mz - Math.sin(ang) * 4.85);
+        scene.add(post);
+      }
     }
   }
 
+  // Faixa e Arco de Largada / Chegada
   var startPt = sampledPoints[0];
   var nextStartPt = sampledPoints[1];
   var startAng = Math.atan2(nextStartPt.x - startPt.x, nextStartPt.z - startPt.z);
+
   var startLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.2, 1.5),
+    new THREE.PlaneGeometry(8.4, 1.6),
     new THREE.MeshBasicMaterial({ color: 0xfacc15 })
   );
   startLine.rotation.x = -Math.PI / 2;
   startLine.rotation.z = -startAng;
   startLine.position.set(startPt.x, startPt.y + 0.1, startPt.z);
   scene.add(startLine);
+
+  function makeArchBanner(text) {
+    var c = document.createElement("canvas");
+    c.width = 640;
+    c.height = 112;
+    var g = c.getContext("2d");
+    g.fillStyle = "#0f172a";
+    g.fillRect(0, 0, 640, 112);
+    g.fillStyle = "#ef4444";
+    g.fillRect(0, 0, 640, 14);
+    g.fillStyle = "#facc15";
+    g.fillRect(0, 98, 640, 14);
+    g.fillStyle = "#ffffff";
+    g.font = "bold 36px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 320, 56);
+    return new THREE.Mesh(
+      new THREE.PlaneGeometry(9.2, 1.55),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide })
+    );
+  }
+
+  var archGroup = new THREE.Group();
+  var archPillarMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+  var archAccentMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
+
+  var leftTower = new THREE.Mesh(new THREE.BoxGeometry(0.75, 5.2, 0.75), archPillarMat);
+  leftTower.position.set(-4.6, 2.6, 0);
+  leftTower.castShadow = true;
+
+  var rightTower = new THREE.Mesh(new THREE.BoxGeometry(0.75, 5.2, 0.75), archPillarMat);
+  rightTower.position.set(4.6, 2.6, 0);
+  rightTower.castShadow = true;
+
+  var topBeam = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.7, 0.9), archAccentMat);
+  topBeam.position.set(0, 5.1, 0);
+  topBeam.castShadow = true;
+
+  var archBanner = makeArchBanner("LARGADA • CHEGADA");
+  archBanner.position.set(0, 5.1, 0.48);
+
+  var archBannerBack = makeArchBanner("LARGADA • CHEGADA");
+  archBannerBack.rotation.y = Math.PI;
+  archBannerBack.position.set(0, 5.1, -0.48);
+
+  archGroup.add(leftTower, rightTower, topBeam, archBanner, archBannerBack);
+  archGroup.position.set(startPt.x, startPt.y, startPt.z);
+  archGroup.rotation.y = startAng;
+  scene.add(archGroup);
 
   var solidBoxes = [];
   function addSolidBox(cx, cz, w, d) {
@@ -1150,7 +1224,6 @@ GAME_HTML = r"""
   var walkCycle = 0;
   var lastTime = 0;
 
-  // Contagem regressiva de 3s + corrida com bots equilibrados
   var countdownTimer = 0;
   var countdownActive = false;
   var raceActive = false;
@@ -1158,9 +1231,10 @@ GAME_HTML = r"""
   var lastNearestIdx = 0;
   var totalSamples = sampledPoints.length;
 
+  // Velocidade reduzida dos bots
   var bots = [
-    { name: "Bot Alpha", idxFloat: 0, speedSamplesPerSec: 10.5, mesh: bot1Mesh, offset: -1.4 },
-    { name: "Bot Beta", idxFloat: 0, speedSamplesPerSec: 9.6, mesh: bot2Mesh, offset: 1.4 }
+    { name: "Bot Alpha", idxFloat: 0, speedSamplesPerSec: 7.4, mesh: bot1Mesh, offset: -1.4 },
+    { name: "Bot Beta", idxFloat: 0, speedSamplesPerSec: 6.5, mesh: bot2Mesh, offset: 1.4 }
   ];
 
   var camYaw = 0;
@@ -1279,8 +1353,8 @@ GAME_HTML = r"""
     raceProgress = 0;
     lastNearestIdx = 0;
 
-    // Velocidade moderada e justa dos 2 bots nivelados com o jogador
-    var baseSpeed = 9.2 + lvl * 1.9;
+    // Velocidade reduzida dos bots para disputa mais leve
+    var baseSpeed = 6.8 + lvl * 1.45;
     bots[0].idxFloat = 0;
     bots[0].speedSamplesPerSec = baseSpeed * 1.02;
     bots[0].mesh.position.set(p0.x, p0.y, p0.z);
@@ -1288,7 +1362,7 @@ GAME_HTML = r"""
     bots[0].mesh.visible = true;
 
     bots[1].idxFloat = 0;
-    bots[1].speedSamplesPerSec = baseSpeed * 0.92;
+    bots[1].speedSamplesPerSec = baseSpeed * 0.9;
     bots[1].mesh.position.set(p0.x, p0.y, p0.z);
     bots[1].mesh.rotation.y = carYaw;
     bots[1].mesh.visible = true;
@@ -1322,8 +1396,8 @@ GAME_HTML = r"""
     resultPrizeEl.textContent = "+ " + formatBRL(prize);
     resultDetailEl.textContent =
       rank === 1
-        ? "Excelente! Você terminou em 1º lugar na frente dos 2 bots."
-        : "Você completou a volta do circuito com ponte em " + rank + "º lugar!";
+        ? "Excelente! Você cruzou o arco de chegada em 1º lugar!"
+        : "Você cruzou o arco de chegada em " + rank + "º lugar!";
 
     activeModal = "result";
     raceResultOverlay.className = "modal-overlay open";
@@ -1517,9 +1591,9 @@ GAME_HTML = r"""
     if (countdownActive) {
       statusHint.textContent = "Aguarde a contagem regressiva de 3 segundos para acelerar!";
     } else if (raceActive) {
-      statusHint.textContent = "Corrida ativa no circuito com ponte contra 2 bots equilibrados!";
+      statusHint.textContent = "Complete a volta até o arco de chegada na frente dos bots!";
     } else if (nearT) {
-      statusHint.textContent = "Você está no Circuito! Clique em Iniciar Corrida para a contagem de 3s.";
+      statusHint.textContent = "Você está no Circuito! Clique em Iniciar Corrida sob o arco.";
     } else if (nearC) {
       statusHint.textContent = "Você está perto da Loja de Carros! Clique no botão para abrir.";
     } else if (nearR) {
@@ -1563,6 +1637,10 @@ GAME_HTML = r"""
     });
     mctx.closePath();
     mctx.stroke();
+
+    var sp = toMap(startPt.x, startPt.z);
+    mctx.fillStyle = "#facc15";
+    mctx.fillRect(sp.x - 4, sp.y - 3, 8, 6);
 
     var csm = toMap(CAR_SHOP_POS.x, CAR_SHOP_POS.z);
     mctx.fillStyle = "#facc15";
@@ -1669,7 +1747,7 @@ GAME_HTML = r"""
         countdownActive = false;
         countdownBox.className = "countdown-box";
         raceActive = true;
-        promptBanner.innerHTML = "<strong>VAI!</strong> Acelere com as setas e complete 1 volta pelo circuito com ponte!";
+        promptBanner.innerHTML = "<strong>VAI!</strong> Acelere com as setas e cruze o arco de chegada!";
       }
       carGroup.position.set(carX, carY, carZ);
       carGroup.rotation.y = carYaw;

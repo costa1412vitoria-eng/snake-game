@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Circuito Completo com Ponte",
-    page_icon="🌉",
+    page_title="Mundo 3D • Contagem, Bots Equilibrados & Resultado",
+    page_icon="🏁",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Circuito Completo com Ponte</title>
+<title>Mundo 3D • Contagem, Bots Equilibrados & Resultado</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -80,6 +80,28 @@ GAME_HTML = r"""
   }
   .stage-box:active { cursor: grabbing; }
   canvas.main-view { display: block; width: 100%; height: 100%; }
+
+  .countdown-box {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(9, 13, 22, 0.35);
+    z-index: 9;
+    pointer-events: none;
+  }
+  .countdown-box.open { display: flex; }
+  .countdown-num {
+    font-size: 5rem;
+    font-weight: 900;
+    color: #facc15;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85);
+    background: rgba(15, 23, 42, 0.78);
+    border: 3px solid #facc15;
+    border-radius: 20px;
+    padding: 12px 34px;
+  }
 
   .minimap-card {
     position: absolute;
@@ -168,6 +190,23 @@ GAME_HTML = r"""
     gap: 8px;
   }
   .card h4 { margin: 0; font-size: 0.9rem; }
+
+  .result-card {
+    margin: auto;
+    width: 100%;
+    max-width: 440px;
+    background: #161b22;
+    border: 2px solid #38bdf8;
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .result-pos { font-size: 2.3rem; font-weight: 900; color: #facc15; }
+  .result-prize { font-size: 1.5rem; font-weight: 800; color: #3fb950; }
+  .result-sub { font-size: 0.85rem; color: #94a3b8; }
 
   .catalog-list { display: flex; flex-direction: column; gap: 8px; }
   .outfit-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -292,6 +331,10 @@ GAME_HTML = r"""
   </div>
 
   <div class="stage-box" id="stage" tabindex="0">
+    <div id="countdownBox" class="countdown-box">
+      <div id="countdownNum" class="countdown-num">3</div>
+    </div>
+
     <div class="minimap-card">
       <div class="minimap-title">
         <span>MAPA</span>
@@ -307,6 +350,19 @@ GAME_HTML = r"""
 
     <div id="promptBanner" class="prompt-banner">
       <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até o circuito/ponte para correr!
+    </div>
+
+    <!-- Tela de Resultado da Corrida -->
+    <div id="raceResultOverlay" class="modal-overlay">
+      <div class="result-card">
+        <div class="result-sub">🏁 CORRIDA CONCLUÍDA</div>
+        <div id="resultPosEl" class="result-pos">1º LUGAR</div>
+        <div id="resultPrizeEl" class="result-prize">+ R$ 240</div>
+        <div id="resultDetailEl" class="result-sub">Você superou os 2 bots no circuito com ponte!</div>
+        <button id="closeResultBtn" class="btn btn-green" type="button" style="padding:10px 16px; font-size:0.9rem;">
+          Continuar Jogando
+        </button>
+      </div>
     </div>
 
     <!-- Loja de Carros e Tuning -->
@@ -393,13 +449,12 @@ GAME_HTML = r"""
   var CAR_SHOP_POS = { x: 16, z: -24 };
   var CLOTH_SHOP_POS = { x: -16, z: -24 };
 
-  // Circuito grande que contorna o mapa e passa por uma ponte sobre a água a leste
   var CIRCUIT_WAYPOINTS = [
     { x: 0, z: 56 },
     { x: 34, z: 56 },
     { x: 66, z: 42 },
-    { x: 70, z: 12 },   // Ponte sobre a água (norte/sul na costa)
-    { x: 70, z: -18 },  // Ponte sobre a água
+    { x: 70, z: 12 },
+    { x: 70, z: -18 },
     { x: 58, z: -56 },
     { x: 18, z: -60 },
     { x: -24, z: -60 },
@@ -409,9 +464,7 @@ GAME_HTML = r"""
     { x: -42, z: 56 }
   ];
 
-  // Trecho da ponte fica entre os índices de segmento 2..4 (região leste sobre a água)
   function getCircuitHeightAt(x, z) {
-    // Eleva suavemente próximo ao canal/ponte (X entre 56 e 74, Z entre -26 e 20)
     var dx = 0;
     if (x < 56) dx = 56 - x;
     else if (x > 74) dx = x - 74;
@@ -558,6 +611,14 @@ GAME_HTML = r"""
   var minimapCanvas = document.getElementById("minimapCanvas");
   var mctx = minimapCanvas.getContext("2d");
   var promptBanner = document.getElementById("promptBanner");
+  var countdownBox = document.getElementById("countdownBox");
+  var countdownNum = document.getElementById("countdownNum");
+
+  var raceResultOverlay = document.getElementById("raceResultOverlay");
+  var resultPosEl = document.getElementById("resultPosEl");
+  var resultPrizeEl = document.getElementById("resultPrizeEl");
+  var resultDetailEl = document.getElementById("resultDetailEl");
+  var closeResultBtn = document.getElementById("closeResultBtn");
 
   var moneyEl = document.getElementById("moneyEl");
   var distEl = document.getElementById("distEl");
@@ -658,7 +719,6 @@ GAME_HTML = r"""
   ocean.position.set(72, 0.03, 0);
   scene.add(ocean);
 
-  // Construção do circuito grande + ponte elevada
   var trackMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 });
   var bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.2 });
   var railMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
@@ -702,7 +762,6 @@ GAME_HTML = r"""
     scene.add(segMesh);
 
     if (isBridge) {
-      // Muretas laterais da ponte
       var leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, segLen), railMat);
       leftRail.position.set(mx - Math.cos(ang) * 4.2, my + 0.45, mz + Math.sin(ang) * 4.2);
       leftRail.rotation.order = "YXZ";
@@ -716,7 +775,6 @@ GAME_HTML = r"""
       rightRail.rotation.x = pitch;
       scene.add(leftRail, rightRail);
 
-      // Pilares de sustentação da ponte a cada 3 segmentos
       if (k % 3 === 0 && my > 0.55) {
         var pillarH = my + 0.1;
         var pillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, pillarH, 1.1), pillarMat);
@@ -731,7 +789,6 @@ GAME_HTML = r"""
     }
   }
 
-  // Faixa de largada no início do circuito
   var startPt = sampledPoints[0];
   var nextStartPt = sampledPoints[1];
   var startAng = Math.atan2(nextStartPt.x - startPt.x, nextStartPt.z - startPt.z);
@@ -1093,14 +1150,17 @@ GAME_HTML = r"""
   var walkCycle = 0;
   var lastTime = 0;
 
+  // Contagem regressiva de 3s + corrida com bots equilibrados
+  var countdownTimer = 0;
+  var countdownActive = false;
   var raceActive = false;
   var raceProgress = 0;
   var lastNearestIdx = 0;
   var totalSamples = sampledPoints.length;
 
   var bots = [
-    { name: "Bot Alpha", idxFloat: 0, speedSamplesPerSec: 15, mesh: bot1Mesh, offset: -1.4 },
-    { name: "Bot Beta", idxFloat: 0, speedSamplesPerSec: 13.8, mesh: bot2Mesh, offset: 1.4 }
+    { name: "Bot Alpha", idxFloat: 0, speedSamplesPerSec: 10.5, mesh: bot1Mesh, offset: -1.4 },
+    { name: "Bot Beta", idxFloat: 0, speedSamplesPerSec: 9.6, mesh: bot2Mesh, offset: 1.4 }
   ];
 
   var camYaw = 0;
@@ -1200,8 +1260,8 @@ GAME_HTML = r"""
     return bestIdx;
   }
 
-  function startRace() {
-    if (!isNearCircuit() || raceActive) return;
+  function startRaceCountdown() {
+    if (!isNearCircuit() || raceActive || countdownActive) return;
     if (!inCar) {
       inCar = true;
       playerGroup.visible = false;
@@ -1216,20 +1276,28 @@ GAME_HTML = r"""
     carYaw = Math.atan2(p1.x - p0.x, p1.z - p0.z);
     carSpeed = 0;
 
-    raceActive = true;
     raceProgress = 0;
     lastNearestIdx = 0;
 
-    var baseSpeed = 12.5 + lvl * 2.8;
+    // Velocidade moderada e justa dos 2 bots nivelados com o jogador
+    var baseSpeed = 9.2 + lvl * 1.9;
     bots[0].idxFloat = 0;
-    bots[0].speedSamplesPerSec = baseSpeed * 1.03;
+    bots[0].speedSamplesPerSec = baseSpeed * 1.02;
+    bots[0].mesh.position.set(p0.x, p0.y, p0.z);
+    bots[0].mesh.rotation.y = carYaw;
     bots[0].mesh.visible = true;
 
     bots[1].idxFloat = 0;
-    bots[1].speedSamplesPerSec = baseSpeed * 0.95;
+    bots[1].speedSamplesPerSec = baseSpeed * 0.92;
+    bots[1].mesh.position.set(p0.x, p0.y, p0.z);
+    bots[1].mesh.rotation.y = carYaw;
     bots[1].mesh.visible = true;
 
-    promptBanner.innerHTML = "<strong>CIRCUITO COM PONTE:</strong> Complete 1 volta inteira passando pela ponte à frente dos 2 bots!";
+    countdownActive = true;
+    countdownTimer = 3.0;
+    countdownNum.textContent = "3";
+    countdownBox.className = "countdown-box open";
+    promptBanner.innerHTML = "<strong>PREPARE-SE:</strong> Contagem regressiva antes da largada...";
     updateHUD();
   }
 
@@ -1250,13 +1318,27 @@ GAME_HTML = r"""
     var prize = rank === 1 ? Math.round(240 * lvl) : (rank === 2 ? Math.round(130 * lvl) : Math.round(70 * lvl));
     money += prize;
 
-    promptBanner.innerHTML =
-      "<strong>Corrida Finalizada!</strong> Você ficou em <strong>" + rank + "º lugar</strong> e ganhou <strong>" + formatBRL(prize) + "</strong>!";
+    resultPosEl.textContent = rank + "º LUGAR";
+    resultPrizeEl.textContent = "+ " + formatBRL(prize);
+    resultDetailEl.textContent =
+      rank === 1
+        ? "Excelente! Você terminou em 1º lugar na frente dos 2 bots."
+        : "Você completou a volta do circuito com ponte em " + rank + "º lugar!";
+
+    activeModal = "result";
+    raceResultOverlay.className = "modal-overlay open";
     updateHUD();
   }
 
+  function closeResultModal() {
+    activeModal = null;
+    raceResultOverlay.className = "modal-overlay";
+    promptBanner.innerHTML = "<strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar";
+    stage.focus();
+  }
+
   function toggleVehicle() {
-    if (activeModal || raceActive) return;
+    if (activeModal || raceActive || countdownActive) return;
     if (inCar) {
       inCar = false;
       carSpeed = 0;
@@ -1366,7 +1448,7 @@ GAME_HTML = r"""
   }
 
   function openModal(type) {
-    if (raceActive) return;
+    if (raceActive || countdownActive) return;
     if (type === "car" && !isNearCarShop()) return;
     if (type === "cloth" && !isNearClothShop()) return;
     activeModal = type;
@@ -1382,6 +1464,7 @@ GAME_HTML = r"""
     activeModal = null;
     carShopOverlay.className = "modal-overlay";
     clothShopOverlay.className = "modal-overlay";
+    raceResultOverlay.className = "modal-overlay";
     stage.focus();
   }
 
@@ -1398,7 +1481,9 @@ GAME_HTML = r"""
     modeMini.textContent = inCar ? "CARRO" : "A PÉ";
     spdEl.textContent = inCar ? Math.round(Math.abs(carSpeed) * 4.2) + " km/h" : "7 km/h";
 
-    if (raceActive) {
+    if (countdownActive) {
+      raceEl.textContent = "Largada...";
+    } else if (raceActive) {
       var posRank = 1;
       var pProg = raceProgress;
       var b1P = bots[0].idxFloat / totalSamples;
@@ -1410,27 +1495,31 @@ GAME_HTML = r"""
       raceEl.textContent = nearT ? "Pronta" : "Livre";
     }
 
-    startRaceBtn.disabled = !nearT || raceActive;
-    startRaceBtn.textContent = raceActive ? "Corrida em Andamento" : (nearT ? "Iniciar Corrida" : "Vá até o Circuito");
+    startRaceBtn.disabled = !nearT || raceActive || countdownActive;
+    startRaceBtn.textContent = countdownActive
+      ? "Contagem..."
+      : (raceActive ? "Corrida em Andamento" : (nearT ? "Iniciar Corrida" : "Vá até o Circuito"));
 
     if (inCar) {
-      toggleBtn.disabled = raceActive;
+      toggleBtn.disabled = raceActive || countdownActive;
       toggleBtn.textContent = "Sair do Carro (E)";
     } else {
-      toggleBtn.disabled = !nearCar() || raceActive;
+      toggleBtn.disabled = !nearCar() || raceActive || countdownActive;
       toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Perto do Carro para entrar";
     }
 
-    openCarShopBtn.disabled = !nearC || raceActive;
+    openCarShopBtn.disabled = !nearC || raceActive || countdownActive;
     openCarShopBtn.textContent = nearC ? "Entrar na Loja de Carros" : "Loja de Carros (Longe)";
 
-    openClothShopBtn.disabled = !nearR || raceActive;
+    openClothShopBtn.disabled = !nearR || raceActive || countdownActive;
     openClothShopBtn.textContent = nearR ? "Entrar na Loja de Roupas" : "Loja de Roupas (Longe)";
 
-    if (raceActive) {
-      statusHint.textContent = "Corrida ativa no circuito com ponte contra 2 bots nivelados!";
+    if (countdownActive) {
+      statusHint.textContent = "Aguarde a contagem regressiva de 3 segundos para acelerar!";
+    } else if (raceActive) {
+      statusHint.textContent = "Corrida ativa no circuito com ponte contra 2 bots equilibrados!";
     } else if (nearT) {
-      statusHint.textContent = "Você está no Circuito! Clique em Iniciar Corrida para correr pela ponte contra 2 bots.";
+      statusHint.textContent = "Você está no Circuito! Clique em Iniciar Corrida para a contagem de 3s.";
     } else if (nearC) {
       statusHint.textContent = "Você está perto da Loja de Carros! Clique no botão para abrir.";
     } else if (nearR) {
@@ -1464,7 +1553,6 @@ GAME_HTML = r"""
       return { x: ((wx + HALF_W) / WORLD_SIZE) * mw, y: ((wz + HALF_W) / WORLD_SIZE) * mh };
     }
 
-    // Circuito grande no minimapa
     mctx.strokeStyle = "#f472b6";
     mctx.lineWidth = 2.6;
     mctx.beginPath();
@@ -1484,7 +1572,7 @@ GAME_HTML = r"""
     mctx.fillStyle = "#c084fc";
     mctx.fillRect(rsm.x - 4, rsm.y - 4, 8, 8);
 
-    if (raceActive) {
+    if (raceActive || countdownActive) {
       bots.forEach(function (b) {
         var bm = toMap(b.mesh.position.x, b.mesh.position.z);
         mctx.fillStyle = "#10b981";
@@ -1537,7 +1625,10 @@ GAME_HTML = r"""
     }
     keys[k] = true;
     if (k === "e" || k === "E") toggleVehicle();
-    if (k === "Escape" && activeModal) closeModal();
+    if (k === "Escape" && activeModal) {
+      if (activeModal === "result") closeResultModal();
+      else closeModal();
+    }
   });
 
   window.addEventListener("keyup", function (e) { keys[e.key] = false; });
@@ -1557,7 +1648,8 @@ GAME_HTML = r"""
     applyOutfitVisuals();
   });
 
-  startRaceBtn.addEventListener("click", startRace);
+  startRaceBtn.addEventListener("click", startRaceCountdown);
+  closeResultBtn.addEventListener("click", closeResultModal);
   toggleBtn.addEventListener("click", toggleVehicle);
   openCarShopBtn.addEventListener("click", function () { openModal("car"); });
   closeCarShopBtn.addEventListener("click", closeModal);
@@ -1567,6 +1659,25 @@ GAME_HTML = r"""
   function update(dt) {
     if (activeModal) return;
     var sec = dt / 1000;
+
+    if (countdownActive) {
+      countdownTimer -= sec;
+      var shown = Math.ceil(countdownTimer);
+      if (shown > 0) {
+        countdownNum.textContent = String(shown);
+      } else {
+        countdownActive = false;
+        countdownBox.className = "countdown-box";
+        raceActive = true;
+        promptBanner.innerHTML = "<strong>VAI!</strong> Acelere com as setas e complete 1 volta pelo circuito com ponte!";
+      }
+      carGroup.position.set(carX, carY, carZ);
+      carGroup.rotation.y = carYaw;
+      updateHUD();
+      drawMinimap();
+      return;
+    }
+
     var up = !!keys["ArrowUp"];
     var down = !!keys["ArrowDown"];
     var left = !!keys["ArrowLeft"];

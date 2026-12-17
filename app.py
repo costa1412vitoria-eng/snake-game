@@ -2,7 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Shopping Tycoon",
+    page_title="Shopping Tycoon 3D",
     page_icon="🏬",
     layout="centered",
 )
@@ -27,8 +27,8 @@ GAME_HTML = """
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Shopping Tycoon</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Shopping Tycoon 3D</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -41,14 +41,14 @@ GAME_HTML = """
     flex-direction: column;
     align-items: center;
   }
-  .app-shell {
+  .shell {
     width: 100%;
-    max-width: 780px;
+    max-width: 820px;
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .top-hud {
+  .hud {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
@@ -57,50 +57,69 @@ GAME_HTML = """
     border-radius: 12px;
     padding: 10px 12px;
   }
-  .stat {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .stat-label {
-    font-size: 0.75rem;
-    color: #8b949e;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-  }
-  .stat-val {
-    font-size: 1.1rem;
-    font-weight: 700;
-  }
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat-label { font-size: 0.74rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.4px; }
+  .stat-val { font-size: 1.08rem; font-weight: 700; }
   .cash { color: #3fb950; }
   .clients { color: #58a6ff; }
-  .income { color: #ffd43b; }
   .ticket { color: #a5d6ff; }
+  .demand { color: #ffd43b; }
 
-  .canvas-box {
+  .stage-box {
     position: relative;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    height: 430px;
     border-radius: 12px;
     overflow: hidden;
     border: 2px solid #30363d;
-    background: #111827;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    background: #101820;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    outline: none;
   }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .hint-bar {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    background: rgba(13, 17, 23, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    color: #c9d1d9;
+    pointer-events: none;
   }
 
-  .controls-grid {
+  .dpad {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
     display: grid;
-    grid-template-columns: 1fr 1.6fr;
+    grid-template-columns: repeat(3, 36px);
+    grid-template-rows: repeat(2, 34px);
+    gap: 4px;
+    z-index: 5;
+  }
+  .dpad button {
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    background: rgba(22, 27, 34, 0.88);
+    color: #f0f6fc;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dpad button:active { background: #1f6feb; }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1.65fr;
     gap: 10px;
   }
-  @media (max-width: 680px) {
-    .top-hud { grid-template-columns: repeat(2, 1fr); }
-    .controls-grid { grid-template-columns: 1fr; }
+  @media (max-width: 700px) {
+    .hud { grid-template-columns: repeat(2, 1fr); }
+    .controls { grid-template-columns: 1fr; }
+    .stage-box { height: 360px; }
   }
 
   .panel {
@@ -111,64 +130,41 @@ GAME_HTML = """
   }
   .panel-title {
     margin: 0 0 10px 0;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
     font-weight: 700;
-    color: #e6edf3;
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
-  .ticket-box {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .ticket-actions {
+  .ticket-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    margin-bottom: 8px;
   }
   .btn {
     border: none;
     border-radius: 8px;
     padding: 8px 12px;
     font-weight: 600;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     cursor: pointer;
     color: #fff;
     background: #238636;
-    transition: filter 0.15s ease, transform 0.1s ease;
   }
   .btn:hover:not(:disabled) { filter: brightness(1.12); }
-  .btn:active:not(:disabled) { transform: scale(0.97); }
-  .btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    background: #30363d;
-  }
-  .btn-secondary {
-    background: #1f6feb;
-  }
-  .btn-reset {
-    background: #da3633;
-    padding: 6px 12px;
-    font-size: 0.8rem;
-  }
-  .subnote {
-    font-size: 0.8rem;
-    color: #8b949e;
-    line-height: 1.35;
-  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; background: #30363d; }
+  .btn-blue { background: #1f6feb; }
+  .btn-reset { background: #da3633; padding: 6px 11px; font-size: 0.78rem; }
+  .note { font-size: 0.8rem; color: #8b949e; line-height: 1.35; }
 
-  .upgrades-list {
+  .upg-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  @media (max-width: 520px) {
-    .upgrades-list { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 520px) { .upg-grid { grid-template-columns: 1fr; } }
   .upg-card {
     background: #0d1117;
     border: 1px solid #2b313a;
@@ -179,143 +175,253 @@ GAME_HTML = """
     justify-content: space-between;
     gap: 6px;
   }
-  .upg-head {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.85rem;
-    font-weight: 700;
-  }
-  .upg-lvl {
-    color: #58a6ff;
-    font-size: 0.78rem;
-  }
-  .upg-desc {
-    font-size: 0.76rem;
-    color: #8b949e;
-  }
-  .upg-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 2px;
-  }
-  .upg-cost {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: #3fb950;
-  }
+  .upg-top { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; }
+  .upg-lvl { color: #58a6ff; font-size: 0.78rem; }
+  .upg-desc { font-size: 0.75rem; color: #8b949e; }
+  .upg-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .upg-cost { font-size: 0.84rem; font-weight: 700; color: #3fb950; }
 </style>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
-<div class="app-shell">
-  <div class="top-hud">
+<div class="shell">
+  <div class="hud">
     <div class="stat">
       <span class="stat-label">Caixa</span>
       <span id="cash" class="stat-val cash">R$ 250</span>
     </div>
     <div class="stat">
-      <span class="stat-label">Clientes no Shopping</span>
+      <span class="stat-label">Clientes</span>
       <span id="clientsCount" class="stat-val clients">0 / 25</span>
     </div>
     <div class="stat">
-      <span class="stat-label">Entrada Atual</span>
+      <span class="stat-label">Entrada</span>
       <span id="ticketDisplay" class="stat-val ticket">R$ 15</span>
     </div>
     <div class="stat">
-      <span class="stat-label">Fluxo / Receita</span>
-      <span id="demandDisplay" class="stat-val income">Alta</span>
+      <span class="stat-label">Fluxo</span>
+      <span id="demandDisplay" class="stat-val demand">Bom</span>
     </div>
   </div>
 
-  <div class="canvas-box">
-    <canvas id="mallCanvas" width="760" height="428"></canvas>
+  <div class="stage-box" id="stage" tabindex="0">
+    <div class="hint-bar">Use <strong>WASD</strong> ou <strong>Setas</strong> para andar pelo shopping com seu personagem.</div>
+    <div class="dpad" aria-label="Controles de movimento">
+      <div></div>
+      <button id="btnUp" type="button">▲</button>
+      <div></div>
+      <button id="btnLeft" type="button">◀</button>
+      <button id="btnDown" type="button">▼</button>
+      <button id="btnRight" type="button">▶</button>
+    </div>
   </div>
 
-  <div class="controls-grid">
-    <div class="panel ticket-box">
+  <div class="controls">
+    <div class="panel">
       <div class="panel-title">
         <span>🎟️ Valor da Entrada</span>
         <button id="resetBtn" class="btn btn-reset" type="button">Reiniciar</button>
       </div>
-      <div class="ticket-actions">
-        <button id="decTicket" class="btn btn-secondary" type="button">- R$ 5</button>
-        <strong id="ticketBig" style="font-size: 1.2rem;">R$ 15</strong>
-        <button id="incTicket" class="btn btn-secondary" type="button">+ R$ 5</button>
+      <div class="ticket-row">
+        <button id="decTicket" class="btn btn-blue" type="button">- R$ 5</button>
+        <strong id="ticketBig" style="font-size: 1.18rem;">R$ 15</strong>
+        <button id="incTicket" class="btn btn-blue" type="button">+ R$ 5</button>
       </div>
-      <div id="ticketFeedback" class="subnote">
-        Preço equilibrado: clientes entram com facilidade e pagam boa entrada.
-      </div>
+      <div id="ticketNote" class="note">Preço equilibrado: bom fluxo de visitantes e receita na entrada.</div>
     </div>
 
     <div class="panel">
-      <div class="panel-title">
-        <span>🏗️ Melhorias do Shopping</span>
-      </div>
-      <div class="upgrades-list" id="upgradesContainer"></div>
+      <div class="panel-title"><span>🏗️ Melhorias do Shopping</span></div>
+      <div class="upg-grid" id="upgradesGrid"></div>
     </div>
   </div>
 </div>
 
 <script>
 (function () {
-  var canvas = document.getElementById("mallCanvas");
-  var ctx = canvas.getContext("2d");
-  var W = canvas.width;
-  var H = canvas.height;
-
+  var stage = document.getElementById("stage");
   var cashEl = document.getElementById("cash");
   var clientsCountEl = document.getElementById("clientsCount");
   var ticketDisplayEl = document.getElementById("ticketDisplay");
   var ticketBigEl = document.getElementById("ticketBig");
   var demandDisplayEl = document.getElementById("demandDisplay");
-  var ticketFeedbackEl = document.getElementById("ticketFeedback");
-  var upgradesContainer = document.getElementById("upgradesContainer");
+  var ticketNoteEl = document.getElementById("ticketNote");
+  var upgradesGrid = document.getElementById("upgradesGrid");
   var resetBtn = document.getElementById("resetBtn");
   var decTicketBtn = document.getElementById("decTicket");
   var incTicketBtn = document.getElementById("incTicket");
 
-  var UPGRADE_DEFS = [
-    {
-      id: "marketing",
-      name: "Marketing",
-      desc: "Aumenta a chegada de novos clientes.",
-      baseCost: 80,
-      mult: 1.55
-    },
-    {
-      id: "capacity",
-      name: "Portaria & Espaço",
-      desc: "+10 vagas de clientes no shopping.",
-      baseCost: 110,
-      mult: 1.65
-    },
-    {
-      id: "stores",
-      name: "Lojas & Praça",
-      desc: "Clientes geram mais renda extra por visita.",
-      baseCost: 130,
-      mult: 1.6
-    },
-    {
-      id: "comfort",
-      name: "Conforto VIP",
-      desc: "Público aceita pagar entradas maiores.",
-      baseCost: 150,
-      mult: 1.7
-    }
+  var FLOOR_W = 24;
+  var FLOOR_D = 16;
+  var HALF_W = FLOOR_W / 2;
+  var HALF_D = FLOOR_D / 2;
+
+  var UPGRADES = [
+    { id: "marketing", name: "Marketing", desc: "Aumenta a chegada de clientes.", base: 80, mult: 1.55 },
+    { id: "capacity", name: "Portaria & Espaço", desc: "+10 vagas de clientes no shopping.", base: 110, mult: 1.65 },
+    { id: "stores", name: "Lojas & Praça", desc: "Aumenta a renda extra nas lojas.", base: 130, mult: 1.6 },
+    { id: "comfort", name: "Conforto VIP", desc: "Público aceita entradas maiores.", base: 150, mult: 1.7 }
   ];
 
-  var state = {};
-  var visitors = [];
-  var floatTexts = [];
-  var spawnTimer = 0;
-  var lastTime = 0;
+  // Cena 3D com Three.js
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0f1722);
 
-  function formatBRL(val) {
-    return "R$ " + Math.floor(val).toLocaleString("pt-BR");
+  var camera = new THREE.PerspectiveCamera(45, (stage.clientWidth || 800) / (stage.clientHeight || 430), 0.1, 120);
+  camera.position.set(0, 14, 15);
+
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(stage.clientWidth || 800, stage.clientHeight || 430);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.appendChild(renderer.domElement);
+
+  // Luzes
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  var dirLight = new THREE.DirectionalLight(0xfff7e6, 0.95);
+  dirLight.position.set(10, 22, 12);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  dirLight.shadow.camera.left = -16;
+  dirLight.shadow.camera.right = 16;
+  dirLight.shadow.camera.top = 14;
+  dirLight.shadow.camera.bottom = -14;
+  scene.add(dirLight);
+
+  // Piso do shopping em placas claras
+  var floorGroup = new THREE.Group();
+  var tileGeo = new THREE.BoxGeometry(2, 0.2, 2);
+  var tileA = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.05 });
+  var tileB = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.05 });
+
+  for (var z = 0; z < FLOOR_D / 2; z++) {
+    for (var x = 0; x < FLOOR_W / 2; x++) {
+      var m = new THREE.Mesh(tileGeo, (x + z) % 2 === 0 ? tileA : tileB);
+      m.position.set(x * 2 - HALF_W + 1, -0.1, z * 2 - HALF_D + 1);
+      m.receiveShadow = true;
+      floorGroup.add(m);
+    }
+  }
+  scene.add(floorGroup);
+
+  // Paredes perimetrais do shopping
+  var wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+  var backWall = new THREE.Mesh(new THREE.BoxGeometry(FLOOR_W + 0.8, 2.4, 0.6), wallMat);
+  backWall.position.set(0, 1.1, -HALF_D - 0.3);
+  backWall.castShadow = true;
+  backWall.receiveShadow = true;
+  scene.add(backWall);
+
+  var leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, FLOOR_D + 0.8), wallMat);
+  leftWall.position.set(-HALF_W - 0.3, 1.1, 0);
+  leftWall.castShadow = true;
+  scene.add(leftWall);
+
+  var rightWall = leftWall.clone();
+  rightWall.position.x = HALF_W + 0.3;
+  scene.add(rightWall);
+
+  // Portaria na frente
+  var gateArch = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 1.8, 0.5),
+    new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 })
+  );
+  gateArch.position.set(0, 0.9, HALF_D + 0.2);
+  gateArch.castShadow = true;
+  scene.add(gateArch);
+
+  // Lojas 3D na parte de trás do shopping
+  var shopDefs = [
+    { name: "MODA", color: 0x16a34a, x: -7.5 },
+    { name: "TECH", color: 0x2563eb, x: -2.5 },
+    { name: "JOGOS", color: 0x9333ea, x: 2.5 },
+    { name: "CAFÉ", color: 0xd97706, x: 7.5 }
+  ];
+  var shopSigns = [];
+
+  function makeSignTexture(title, active) {
+    var c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 64;
+    var g = c.getContext("2d");
+    g.fillStyle = active ? "#0f172a" : "#1e293b";
+    g.fillRect(0, 0, 256, 64);
+    g.strokeStyle = active ? "#38bdf8" : "#64748b";
+    g.lineWidth = 4;
+    g.strokeRect(2, 2, 252, 60);
+    g.fillStyle = active ? "#f8fafc" : "#94a3b8";
+    g.font = "bold 24px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(active ? title : title + " (FECHADA)", 128, 33);
+    return new THREE.CanvasTexture(c);
   }
 
-  function getMaxCapacity() {
+  for (var s = 0; s < shopDefs.length; s++) {
+    var sd = shopDefs[s];
+    var shopGroup = new THREE.Group();
+    var box = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 2.2, 2.6),
+      new THREE.MeshStandardMaterial({ color: sd.color, roughness: 0.5 })
+    );
+    box.position.set(0, 1.1, 0);
+    box.castShadow = true;
+    box.receiveShadow = true;
+    shopGroup.add(box);
+
+    var signMat = new THREE.MeshBasicMaterial({ map: makeSignTexture(sd.name, s < 2) });
+    var signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.95), signMat);
+    signMesh.position.set(0, 2.65, 0.2);
+    shopGroup.add(signMesh);
+    shopSigns.push({ mesh: signMesh, def: sd, index: s });
+
+    shopGroup.position.set(sd.x, 0, -HALF_D + 1.6);
+    scene.add(shopGroup);
+  }
+
+  // Personagem controlado pelo jogador (em 3D)
+  var playerGroup = new THREE.Group();
+  var torso = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.34, 0.4, 0.95, 16),
+    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 })
+  );
+  torso.position.y = 0.72;
+  torso.castShadow = true;
+  playerGroup.add(torso);
+
+  var head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.34, 18, 18),
+    new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.4 })
+  );
+  head.position.y = 1.48;
+  head.castShadow = true;
+  playerGroup.add(head);
+
+  // Indicador de direção na frente do personagem
+  var nose = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.14, 0.24),
+    new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+  );
+  nose.position.set(0, 1.45, 0.36);
+  playerGroup.add(nose);
+
+  scene.add(playerGroup);
+
+  // Estado do jogo
+  var state = {};
+  var playerState = { x: 0, z: 3.5, yaw: 0 };
+  var npcs = [];
+  var spawnTimer = 0;
+  var lastTime = 0;
+  var keys = { up: false, down: false, left: false, right: false };
+
+  function formatBRL(v) {
+    return "R$ " + Math.floor(v).toLocaleString("pt-BR");
+  }
+
+  function getCapacity() {
     return 25 + (state.levels.capacity - 1) * 10;
   }
 
@@ -323,308 +429,284 @@ GAME_HTML = """
     return 25 + (state.levels.comfort - 1) * 15;
   }
 
-  function getStoreBonusPerClient() {
+  function getStoreBonus() {
     return (state.levels.stores - 1) * 3;
   }
 
-  function getSpawnIntervalMs() {
-    var baseInterval = Math.max(380, 1450 - (state.levels.marketing - 1) * 160);
-    var maxTicket = getMaxComfortableTicket();
-    var ratio = state.ticket / maxTicket;
-
-    if (ratio > 1.35) return 999999; // Caro demais para o nível atual
-    if (ratio > 1.0) return baseInterval * 2.2;
-    if (ratio < 0.5) return baseInterval * 0.72;
-    return baseInterval;
+  function getSpawnInterval() {
+    var base = Math.max(400, 1450 - (state.levels.marketing - 1) * 160);
+    var ratio = state.ticket / getMaxComfortableTicket();
+    if (ratio > 1.35) return 999999;
+    if (ratio > 1.0) return base * 2.1;
+    if (ratio <= 0.65) return base * 0.72;
+    return base;
   }
 
-  function getDemandLabel() {
-    var maxTicket = getMaxComfortableTicket();
-    var ratio = state.ticket / maxTicket;
+  function getDemandText() {
+    var ratio = state.ticket / getMaxComfortableTicket();
     if (ratio > 1.35) return "Muito Alto";
     if (ratio > 1.0) return "Baixo";
     if (ratio <= 0.65) return "Explosivo";
     return "Bom";
   }
 
-  function getUpgradeCost(def) {
-    var lvl = state.levels[def.id];
-    return Math.round(def.baseCost * Math.pow(def.mult, lvl - 1));
+  function getUpgradeCost(u) {
+    return Math.round(u.base * Math.pow(u.mult, state.levels[u.id] - 1));
   }
 
-  function resetState() {
-    state = {
-      cash: 250,
-      ticket: 15,
-      levels: {
-        marketing: 1,
-        capacity: 1,
-        stores: 1,
-        comfort: 1
-      }
-    };
-    visitors = [];
-    floatTexts = [];
-    spawnTimer = 300;
-    lastTime = 0;
-    renderUpgrades();
-    updateHUD();
+  function refreshShopSigns() {
+    var activeCount = state.levels.stores + 1;
+    for (var i = 0; i < shopSigns.length; i++) {
+      var item = shopSigns[i];
+      var isOpen = item.index < activeCount;
+      item.mesh.material.map = makeSignTexture(item.def.name, isOpen);
+      item.mesh.material.needsUpdate = true;
+    }
   }
 
   function updateHUD() {
     cashEl.textContent = formatBRL(state.cash);
-    clientsCountEl.textContent = visitors.length + " / " + getMaxCapacity();
+    clientsCountEl.textContent = npcs.length + " / " + getCapacity();
     ticketDisplayEl.textContent = formatBRL(state.ticket);
     ticketBigEl.textContent = formatBRL(state.ticket);
-    demandDisplayEl.textContent = getDemandLabel();
+    demandDisplayEl.textContent = getDemandText();
 
-    var maxTicket = getMaxComfortableTicket();
-    if (state.ticket > maxTicket * 1.35) {
-      ticketFeedbackEl.textContent = "Entrada alta demais para o nível atual: poucos clientes entram. Melhore Conforto VIP ou reduza o preço.";
-    } else if (state.ticket > maxTicket) {
-      ticketFeedbackEl.textContent = "Entrada acima do ideal: cada cliente paga mais, mas o fluxo diminui.";
-    } else if (state.ticket <= maxTicket * 0.65) {
-      ticketFeedbackEl.textContent = "Entrada promocional: atrai muitos clientes! Ideal para encher o shopping e girar lojas.";
+    var maxT = getMaxComfortableTicket();
+    if (state.ticket > maxT * 1.35) {
+      ticketNoteEl.textContent = "Entrada alta demais para o nível atual: poucos clientes entram.";
+    } else if (state.ticket > maxT) {
+      ticketNoteEl.textContent = "Entrada acima do ideal: renda alta por visita, mas fluxo menor.";
+    } else if (state.ticket <= maxT * 0.65) {
+      ticketNoteEl.textContent = "Entrada promocional: atrai muitos visitantes para o shopping.";
     } else {
-      ticketFeedbackEl.textContent = "Preço equilibrado: bom fluxo de clientes e boa receita na entrada.";
+      ticketNoteEl.textContent = "Preço equilibrado: bom fluxo de visitantes e receita na entrada.";
     }
 
     decTicketBtn.disabled = state.ticket <= 5;
     incTicketBtn.disabled = state.ticket >= 200;
 
-    for (var i = 0; i < UPGRADE_DEFS.length; i++) {
-      var def = UPGRADE_DEFS[i];
-      var cost = getUpgradeCost(def);
-      var btn = document.getElementById("btn_" + def.id);
-      var lvlEl = document.getElementById("lvl_" + def.id);
-      var costEl = document.getElementById("cost_" + def.id);
-      if (btn && lvlEl && costEl) {
-        lvlEl.textContent = "Nv. " + state.levels[def.id];
-        costEl.textContent = formatBRL(cost);
+    for (var i = 0; i < UPGRADES.length; i++) {
+      var u = UPGRADES[i];
+      var cost = getUpgradeCost(u);
+      var btn = document.getElementById("upgb_" + u.id);
+      var lvl = document.getElementById("upgl_" + u.id);
+      var cst = document.getElementById("upgc_" + u.id);
+      if (btn && lvl && cst) {
+        lvl.textContent = "Nv. " + state.levels[u.id];
+        cst.textContent = formatBRL(cost);
         btn.disabled = state.cash < cost;
       }
     }
+    refreshShopSigns();
   }
 
   function renderUpgrades() {
-    upgradesContainer.innerHTML = "";
-    for (var i = 0; i < UPGRADE_DEFS.length; i++) {
-      var def = UPGRADE_DEFS[i];
-      var cost = getUpgradeCost(def);
+    upgradesGrid.innerHTML = "";
+    for (var i = 0; i < UPGRADES.length; i++) {
+      var u = UPGRADES[i];
+      var cost = getUpgradeCost(u);
       var card = document.createElement("div");
       card.className = "upg-card";
       card.innerHTML =
         '<div>' +
-          '<div class="upg-head"><span>' + def.name + '</span><span id="lvl_' + def.id + '" class="upg-lvl">Nv. ' + state.levels[def.id] + '</span></div>' +
-          '<div class="upg-desc">' + def.desc + '</div>' +
+          '<div class="upg-top"><span>' + u.name + '</span><span id="upgl_' + u.id + '" class="upg-lvl">Nv. ' + state.levels[u.id] + '</span></div>' +
+          '<div class="upg-desc">' + u.desc + '</div>' +
         '</div>' +
-        '<div class="upg-footer">' +
-          '<span id="cost_' + def.id + '" class="upg-cost">' + formatBRL(cost) + '</span>' +
-          '<button id="btn_' + def.id + '" class="btn" type="button">Melhorar</button>' +
+        '<div class="upg-bottom">' +
+          '<span id="upgc_' + u.id + '" class="upg-cost">' + formatBRL(cost) + '</span>' +
+          '<button id="upgb_' + u.id + '" class="btn" type="button">Melhorar</button>' +
         '</div>';
-      upgradesContainer.appendChild(card);
+      upgradesGrid.appendChild(card);
 
-      (function (upgradeDef) {
-        document.getElementById("btn_" + upgradeDef.id).addEventListener("click", function () {
-          var currentCost = getUpgradeCost(upgradeDef);
-          if (state.cash >= currentCost) {
-            state.cash -= currentCost;
-            state.levels[upgradeDef.id] += 1;
+      (function (item) {
+        document.getElementById("upgb_" + item.id).addEventListener("click", function () {
+          var c = getUpgradeCost(item);
+          if (state.cash >= c) {
+            state.cash -= c;
+            state.levels[item.id] += 1;
             updateHUD();
           }
         });
-      })(def);
+      })(u);
     }
   }
+
+  function clearNPCs() {
+    for (var i = 0; i < npcs.length; i++) {
+      scene.remove(npcs[i].mesh);
+    }
+    npcs = [];
+  }
+
+  function resetGame() {
+    clearNPCs();
+    state = {
+      cash: 250,
+      ticket: 15,
+      levels: { marketing: 1, capacity: 1, stores: 1, comfort: 1 }
+    };
+    playerState = { x: 0, z: 3.5, yaw: 0 };
+    spawnTimer = 300;
+    lastTime = 0;
+    renderUpgrades();
+    updateHUD();
+    stage.focus();
+  }
+
+  function spawnNPC() {
+    if (npcs.length >= getCapacity()) return;
+    state.cash += state.ticket;
+
+    var colors = [0xf87171, 0x4ade80, 0xfbbf24, 0xc084fc, 0xf472b6, 0x2dd4bf];
+    var mat = new THREE.MeshStandardMaterial({
+      color: colors[Math.floor(Math.random() * colors.length)],
+      roughness: 0.45
+    });
+    var mesh = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.28, 0.55, 6, 12) : new THREE.CylinderGeometry(0.3, 0.32, 1.05, 14), mat);
+    mesh.position.set(0, 0.55, HALF_D - 0.8);
+    mesh.castShadow = true;
+    scene.add(mesh);
+
+    npcs.push({
+      mesh: mesh,
+      x: 0,
+      z: HALF_D - 0.8,
+      tx: (Math.random() - 0.5) * (FLOOR_W - 4),
+      tz: -HALF_D + 3.6 + Math.random() * (FLOOR_D - 5.5),
+      stay: 3000 + Math.random() * 3500,
+      shopTimer: 1500,
+      leaving: false
+    });
+    updateHUD();
+  }
+
+  window.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(k) !== -1) {
+      e.preventDefault();
+    }
+    if (k === "ArrowUp" || k === "w" || k === "W") keys.up = true;
+    if (k === "ArrowDown" || k === "s" || k === "S") keys.down = true;
+    if (k === "ArrowLeft" || k === "a" || k === "A") keys.left = true;
+    if (k === "ArrowRight" || k === "d" || k === "D") keys.right = true;
+  });
+
+  window.addEventListener("keyup", function (e) {
+    var k = e.key;
+    if (k === "ArrowUp" || k === "w" || k === "W") keys.up = false;
+    if (k === "ArrowDown" || k === "s" || k === "S") keys.down = false;
+    if (k === "ArrowLeft" || k === "a" || k === "A") keys.left = false;
+    if (k === "ArrowRight" || k === "d" || k === "D") keys.right = false;
+  });
+
+  function bindHoldButton(btnId, prop) {
+    var el = document.getElementById(btnId);
+    el.addEventListener("mousedown", function () { keys[prop] = true; });
+    el.addEventListener("mouseup", function () { keys[prop] = false; });
+    el.addEventListener("mouseleave", function () { keys[prop] = false; });
+    el.addEventListener("touchstart", function (e) { e.preventDefault(); keys[prop] = true; }, { passive: false });
+    el.addEventListener("touchend", function (e) { e.preventDefault(); keys[prop] = false; }, { passive: false });
+  }
+  bindHoldButton("btnUp", "up");
+  bindHoldButton("btnDown", "down");
+  bindHoldButton("btnLeft", "left");
+  bindHoldButton("btnRight", "right");
 
   decTicketBtn.addEventListener("click", function () {
     state.ticket = Math.max(5, state.ticket - 5);
     updateHUD();
   });
-
   incTicketBtn.addEventListener("click", function () {
     state.ticket = Math.min(200, state.ticket + 5);
     updateHUD();
   });
-
-  resetBtn.addEventListener("click", resetState);
-
-  function spawnVisitor() {
-    var cap = getMaxCapacity();
-    if (visitors.length >= cap) return;
-
-    // Cobra a entrada no momento em que o cliente entra
-    state.cash += state.ticket;
-    var entranceX = W / 2;
-    var entranceY = H - 36;
-
-    floatTexts.push({
-      x: entranceX,
-      y: entranceY - 12,
-      text: "+" + formatBRL(state.ticket),
-      life: 950,
-      color: "#3fb950"
-    });
-
-    var targetX = 95 + Math.random() * (W - 190);
-    var targetY = 125 + Math.random() * (H - 190);
-    var colors = ["#ff7b72", "#79c0ff", "#ffa657", "#d2a8ff", "#7ee787", "#f778ba"];
-
-    visitors.push({
-      x: entranceX,
-      y: entranceY,
-      tx: targetX,
-      ty: targetY,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      stayTimer: 3200 + Math.random() * 3500,
-      shopTimer: 1200,
-      leaving: false
-    });
-
-    updateHUD();
-  }
+  resetBtn.addEventListener("click", resetGame);
+  stage.addEventListener("click", function () { stage.focus(); });
 
   function update(dt) {
-    spawnTimer += dt;
-    var interval = getSpawnIntervalMs();
-    if (spawnTimer >= interval) {
-      spawnTimer = 0;
-      spawnVisitor();
+    var sec = dt / 1000;
+
+    // Movimento do personagem 3D
+    var vx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    var vz = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    var speed = 6.8;
+
+    if (vx !== 0 || vz !== 0) {
+      var len = Math.hypot(vx, vz);
+      vx /= len;
+      vz /= len;
+      playerState.x += vx * speed * sec;
+      playerState.z += vz * speed * sec;
+
+      // Limites dentro do shopping (evitando colidir com as lojas traseiras)
+      playerState.x = Math.max(-HALF_W + 0.8, Math.min(HALF_W - 0.8, playerState.x));
+      playerState.z = Math.max(-HALF_D + 3.3, Math.min(HALF_D - 0.8, playerState.z));
+      playerState.yaw = Math.atan2(vx, vz);
     }
 
-    for (var i = visitors.length - 1; i >= 0; i--) {
-      var v = visitors[i];
-      var dx = v.tx - v.x;
-      var dy = v.ty - v.y;
-      var dist = Math.hypot(dx, dy);
-      var speed = 0.085 * dt;
+    playerGroup.position.set(playerState.x, 0, playerState.z);
+    playerGroup.rotation.y = playerState.yaw;
 
-      if (dist > 2) {
-        v.x += (dx / dist) * Math.min(dist, speed);
-        v.y += (dy / dist) * Math.min(dist, speed);
-      } else if (!v.leaving) {
-        v.stayTimer -= dt;
-        var storeBonus = getStoreBonusPerClient();
-        if (storeBonus > 0) {
-          v.shopTimer -= dt;
-          if (v.shopTimer <= 0) {
-            v.shopTimer = 1800;
-            state.cash += storeBonus;
-            floatTexts.push({
-              x: v.x,
-              y: v.y - 10,
-              text: "+" + formatBRL(storeBonus),
-              life: 800,
-              color: "#ffd43b"
-            });
+    // Câmera segue o personagem suavemente
+    var desiredCamX = playerState.x * 0.55;
+    var desiredCamZ = playerState.z * 0.55 + 12.5;
+    camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, sec * 5);
+    camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, sec * 5);
+    camera.position.y = 12.2;
+    camera.lookAt(playerState.x * 0.45, 0.6, playerState.z * 0.45 - 1.5);
+
+    // Chegada de visitantes
+    spawnTimer += dt;
+    if (spawnTimer >= getSpawnInterval()) {
+      spawnTimer = 0;
+      spawnNPC();
+    }
+
+    for (var i = npcs.length - 1; i >= 0; i--) {
+      var npc = npcs[i];
+      var dx = npc.tx - npc.x;
+      var dz = npc.tz - npc.z;
+      var dist = Math.hypot(dx, dz);
+      var npcSpeed = 3.2 * sec;
+
+      if (dist > 0.12) {
+        npc.x += (dx / dist) * Math.min(dist, npcSpeed);
+        npc.z += (dz / dist) * Math.min(dist, npcSpeed);
+      } else if (!npc.leaving) {
+        npc.stay -= dt;
+        var bonus = getStoreBonus();
+        if (bonus > 0) {
+          npc.shopTimer -= dt;
+          if (npc.shopTimer <= 0) {
+            npc.shopTimer = 2000;
+            state.cash += bonus;
             updateHUD();
           }
         }
-        if (v.stayTimer <= 0) {
-          v.leaving = true;
-          v.tx = W / 2;
-          v.ty = H + 16;
+        if (npc.stay <= 0) {
+          npc.leaving = true;
+          npc.tx = 0;
+          npc.tz = HALF_D + 1.2;
         }
-      } else if (v.y >= H + 10) {
-        visitors.splice(i, 1);
+      } else if (npc.z >= HALF_D + 0.8) {
+        scene.remove(npc.mesh);
+        npcs.splice(i, 1);
         updateHUD();
       }
+      npc.mesh.position.set(npc.x, 0.55, npc.z);
     }
-
-    for (var f = floatTexts.length - 1; f >= 0; f--) {
-      floatTexts[f].y -= 0.025 * dt;
-      floatTexts[f].life -= dt;
-      if (floatTexts[f].life <= 0) {
-        floatTexts.splice(f, 1);
-      }
-    }
-  }
-
-  function drawMall() {
-    ctx.clearRect(0, 0, W, H);
-
-    // Piso do shopping
-    ctx.fillStyle = "#1c2536";
-    ctx.fillRect(0, 0, W, H);
-
-    // Corredor central
-    ctx.fillStyle = "#253147";
-    ctx.fillRect(60, 95, W - 120, H - 140);
-
-    // Lojas no topo
-    var shopCount = 4;
-    var shopW = (W - 140) / shopCount;
-    var shopColors = ["#238636", "#1f6feb", "#8957e5", "#9e6a03"];
-    var shopNames = ["Moda", "Tech", "Jogos", "Café"];
-
-    for (var s = 0; s < shopCount; s++) {
-      var sx = 70 + s * shopW;
-      var sy = 20;
-      var activeShop = s < state.levels.stores + 1;
-      ctx.fillStyle = activeShop ? "#161b22" : "#11151c";
-      ctx.fillRect(sx + 4, sy, shopW - 8, 66);
-      ctx.strokeStyle = activeShop ? shopColors[s % shopColors.length] : "#30363d";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(sx + 4, sy, shopW - 8, 66);
-
-      ctx.fillStyle = activeShop ? "#f0f6fc" : "#6e7681";
-      ctx.font = "bold 13px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(
-        activeShop ? shopNames[s] + " (Nv." + state.levels.stores + ")" : shopNames[s] + " (Bloqueada)",
-        sx + shopW / 2,
-        sy + 36
-      );
-    }
-
-    // Portaria na parte inferior
-    var gateW = 130;
-    var gateX = W / 2 - gateW / 2;
-    ctx.fillStyle = "#161b22";
-    ctx.fillRect(gateX, H - 44, gateW, 44);
-    ctx.strokeStyle = "#58a6ff";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(gateX, H - 44, gateW, 44);
-
-    ctx.fillStyle = "#a5d6ff";
-    ctx.font = "bold 12px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("PORTARIA • " + formatBRL(state.ticket), W / 2, H - 18);
-
-    // Clientes
-    for (var i = 0; i < visitors.length; i++) {
-      var v = visitors[i];
-      ctx.fillStyle = v.color;
-      ctx.beginPath();
-      ctx.arc(v.x, v.y, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#0d1117";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-
-    // Valores flutuantes (+R$)
-    for (var f = 0; f < floatTexts.length; f++) {
-      var ft = floatTexts[f];
-      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / 950));
-      ctx.fillStyle = ft.color;
-      ctx.font = "bold 13px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(ft.text, ft.x, ft.y);
-    }
-    ctx.globalAlpha = 1;
   }
 
   function loop(now) {
+    requestAnimationFrame(loop);
     if (!lastTime) lastTime = now;
-    var dt = Math.min(60, now - lastTime);
+    var dt = Math.min(50, now - lastTime);
     lastTime = now;
     update(dt);
-    drawMall();
-    requestAnimationFrame(loop);
+    renderer.render(scene, camera);
   }
 
-  resetState();
+  resetGame();
   requestAnimationFrame(loop);
 })();
 </script>

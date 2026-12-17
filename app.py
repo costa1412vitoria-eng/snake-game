@@ -22,7 +22,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-game_html = """
+game_html = r"""
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -196,3 +196,74 @@ game_html = """
     const speedLabelEl = document.getElementById("speedLabel");
     const currentFruitEl = document.getElementById("currentFruit");
     const overlayEl = document.getElementById("gameOverOverlay");
+    const finalScoreEl = document.getElementById("finalScore");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const GRID_COUNT = 20;
+    const HALF = GRID_COUNT / 2;
+    const INITIAL_INTERVAL = 220;
+    const MIN_INTERVAL = 70;
+    const SPEED_STEP = 10;
+
+    const FRUITS = [
+        { emoji: "🍎", color: 0xe53935 },
+        { emoji: "🍊", color: 0xfb8c00 },
+        { emoji: "🍌", color: 0xfdd835 },
+        { emoji: "🍇", color: 0x8e24aa },
+        { emoji: "🍓", color: 0xd81b60 },
+        { emoji: "🍉", color: 0x43a047 },
+        { emoji: "🍒", color: 0xc62828 },
+    ];
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x101820);
+
+    const width = stage.clientWidth || 600;
+    const height = stage.clientHeight || 520;
+
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+    camera.position.set(0, 22, 16.5);
+    camera.lookAt(0, 0, 0.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stage.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(12, 26, 14);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.left = -13;
+    dirLight.shadow.camera.right = 13;
+    dirLight.shadow.camera.top = 13;
+    dirLight.shadow.camera.bottom = -13;
+    scene.add(dirLight);
+
+    // Fundo xadrez em tons de verde
+    const tileGeo = new THREE.BoxGeometry(1, 0.25, 1);
+    const greenLight = new THREE.MeshStandardMaterial({ color: 0xaad751, roughness: 0.9 });
+    const greenDark = new THREE.MeshStandardMaterial({ color: 0xa2d149, roughness: 0.9 });
+
+    for (let z = 0; z < GRID_COUNT; z++) {
+        for (let x = 0; x < GRID_COUNT; x++) {
+            const tile = new THREE.Mesh(tileGeo, (x + z) % 2 === 0 ? greenLight : greenDark);
+            tile.position.set(x - HALF + 0.5, -0.125, z - HALF + 0.5);
+            tile.receiveShadow = true;
+            scene.add(tile);
+        }
+    }
+
+    // Bordas marcadas ao redor da arena
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x4b7a2c, roughness: 0.7 });
+    const wallThickness = 0.65;
+    const wallHeight = 0.95;
+
+    const topWall = new THREE.Mesh(
+        new THREE.BoxGeometry(GRID_COUNT + wallThickness * 2, wallHeight, wallThickness),

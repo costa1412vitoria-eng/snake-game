@@ -7,7 +7,6 @@ st.set_page_config(
     layout="centered"
 )
 
-# Estilo para deixar a interface do Streamlit mais limpa e integrada ao jogo
 st.markdown(
     """
     <style>
@@ -28,13 +27,12 @@ game_html = """
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Jogo da Cobrinha</title>
 <style>
     * {
         box-sizing: border-box;
         user-select: none;
-        -webkit-user-select: none;
     }
 
     body {
@@ -48,7 +46,6 @@ game_html = """
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        touch-action: none;
     }
 
     .hud {
@@ -90,15 +87,14 @@ game_html = """
         overflow: hidden;
         border: 2px solid #30363d;
         box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-        background: #0b0f14;
+        background: #111b21;
     }
 
     canvas {
         display: block;
         width: 100%;
         height: 100%;
-        cursor: crosshair;
-        touch-action: none;
+        outline: none;
     }
 
     .overlay {
@@ -186,7 +182,7 @@ game_html = """
     </div>
 
     <div class="canvas-wrapper">
-        <canvas id="gameCanvas" width="520" height="520"></canvas>
+        <canvas id="gameCanvas" width="520" height="520" tabindex="0"></canvas>
 
         <div id="gameOverOverlay" class="overlay">
             <h2>Fim de Jogo</h2>
@@ -196,8 +192,7 @@ game_html = """
     </div>
 
     <div class="hint">
-        Desktop: mova o ponteiro do mouse para guiar a cobrinha.<br>
-        Mobile: toque e arraste o dedo na tela para controlar a direção.
+        Clique na tela do jogo se necessário e use as <strong>setas do teclado</strong> (ou W, A, S, D) para mover a cobrinha.
     </div>
 
 <script>
@@ -214,42 +209,35 @@ game_html = """
 
     const FRUITS = ["🍎", "🍌", "🍇", "🍓", "🍊", "🍉", "🍒", "🥝"];
 
-    const WIDTH = canvas.width;
-    const HEIGHT = canvas.height;
-    const SEGMENT_RADIUS = 10;
-    const FRUIT_RADIUS = 13;
-    const INITIAL_SPEED = 1.9;        // Velocidade baixa no início
-    const SPEED_INCREMENT = 0.22;     // Aumento de velocidade a cada fruta
-    const MAX_SPEED = 6.5;
-    const SEGMENT_SPACING = 6.5;      // Distância entre os pontos do corpo
+    // Configuração da grade (20 x 20 células ocupando exatamente 520x520)
+    const GRID_COUNT = 20;
+    const CELL_SIZE = canvas.width / GRID_COUNT; // 26px por linha/coluna
+
+    const INITIAL_INTERVAL = 220; // ms por movimento (velocidade baixa no início)
+    const MIN_INTERVAL = 65;      // velocidade máxima
+    const SPEED_STEP = 10;        // diminui o intervalo a cada fruta
 
     let snake = [];
-    let targetLength = 18;            // Quantidade de pontos no corpo
-    let angle = 0;
-    let targetAngle = 0;
-    let speed = INITIAL_SPEED;
+    let direction = { x: 1, y: 0 };
+    let nextDirection = { x: 1, y: 0 };
+    let fruit = { x: 12, y: 10, emoji: FRUITS[0] };
     let score = 0;
-    let fruit = { x: 320, y: 260, emoji: FRUITS[0] };
+    let moveInterval = INITIAL_INTERVAL;
+    let lastTime = 0;
+    let accumulator = 0;
     let isGameOver = false;
-    let pointerActive = false;
-    let pointerX = WIDTH / 2;
-    let pointerY = HEIGHT / 2;
     let animationFrameId = null;
 
     function randomFruit(excludeEmoji = null) {
         const options = FRUITS.filter(f => f !== excludeEmoji);
         const emoji = options[Math.floor(Math.random() * options.length)];
 
-        const margin = 35;
         let x, y;
-        let safe = false;
-        let attempts = 0;
-
-        while (!safe && attempts < 40) {
-            x = margin + Math.random() * (WIDTH - margin * 2);
-            y = margin + Math.random() * (HEIGHT - margin * 2);
-            safe = snake.every(seg => Math.hypot(seg.x - x, seg.y - y) > 36);
-            attempts++;
+        let occupied = true;
+        while (occupied) {
+            x = Math.floor(Math.random() * GRID_COUNT);
+            y = Math.floor(Math.random() * GRID_COUNT);
+            occupied = snake.some(seg => seg.x === x && seg.y === y);
         }
 
         return { x, y, emoji };
@@ -257,167 +245,91 @@ game_html = """
 
     function updateHUD() {
         scoreEl.textContent = score;
-        const speedMultiplier = (speed / INITIAL_SPEED).toFixed(1);
+        const speedMultiplier = (INITIAL_INTERVAL / moveInterval).toFixed(1);
         speedLabelEl.textContent = `${speedMultiplier}x`;
         currentFruitEl.textContent = fruit.emoji;
     }
 
     function resetGame() {
         score = 0;
-        speed = INITIAL_SPEED;
+        moveInterval = INITIAL_INTERVAL;
         isGameOver = false;
-        angle = 0;
-        targetAngle = 0;
-        pointerActive = false;
-        targetLength = 18;
+        accumulator = 0;
+        lastTime = 0;
 
-        const startX = WIDTH * 0.35;
-        const startY = HEIGHT * 0.5;
-        snake = [];
-        for (let i = 0; i < targetLength; i++) {
-            snake.push({
-                x: startX - i * (SEGMENT_SPACING * 0.6),
-                y: startY
-            });
-        }
+        direction = { x: 1, y: 0 };
+        nextDirection = { x: 1, y: 0 };
+
+        // Cobrinha começa no meio ocupando 3 células seguidas da grade
+        snake = [
+            { x: 6, y: 10 },
+            { x: 5, y: 10 },
+            { x: 4, y: 10 }
+        ];
 
         fruit = randomFruit();
         overlayEl.classList.remove("visible");
         updateHUD();
+        canvas.focus();
 
         if (animationFrameId) {
             cancelAnimationFrame(animationFrameId);
         }
-        gameLoop();
+        animationFrameId = requestAnimationFrame(gameLoop);
     }
 
-    function updatePointerPosition(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = WIDTH / rect.width;
-        const scaleY = HEIGHT / rect.height;
-        pointerX = (clientX - rect.left) * scaleX;
-        pointerY = (clientY - rect.top) * scaleY;
-        pointerActive = true;
-    }
+    // Controle pelas setas do teclado (e WASD)
+    window.addEventListener("keydown", (e) => {
+        const key = e.key;
 
-    // Controle por Mouse (Desktop)
-    canvas.addEventListener("mousemove", (e) => {
-        if (isGameOver) return;
-        updatePointerPosition(e.clientX, e.clientY);
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(key)) {
+            e.preventDefault();
+        }
+
+        if (isGameOver && (key === "Enter" || key === " ")) {
+            resetGame();
+            return;
+        }
+
+        if ((key === "ArrowUp" || key === "w" || key === "W") && direction.y !== 1) {
+            nextDirection = { x: 0, y: -1 };
+        } else if ((key === "ArrowDown" || key === "s" || key === "S") && direction.y !== -1) {
+            nextDirection = { x: 0, y: 1 };
+        } else if ((key === "ArrowLeft" || key === "a" || key === "A") && direction.x !== 1) {
+            nextDirection = { x: -1, y: 0 };
+        } else if ((key === "ArrowRight" || key === "d" || key === "D") && direction.x !== -1) {
+            nextDirection = { x: 1, y: 0 };
+        }
     });
 
-    canvas.addEventListener("mousedown", (e) => {
-        if (isGameOver) return;
-        updatePointerPosition(e.clientX, e.clientY);
-    });
-
-    // Controle por Touch (Mobile)
-    canvas.addEventListener("touchstart", (e) => {
-        if (isGameOver) return;
-        e.preventDefault();
-        const touch = e.touches[0];
-        updatePointerPosition(touch.clientX, touch.clientY);
-    }, { passive: false });
-
-    canvas.addEventListener("touchmove", (e) => {
-        if (isGameOver) return;
-        e.preventDefault();
-        const touch = e.touches[0];
-        updatePointerPosition(touch.clientX, touch.clientY);
-    }, { passive: false });
-
+    canvas.addEventListener("click", () => canvas.focus());
     restartBtn.addEventListener("click", resetGame);
 
-    function normalizeAngle(a) {
-        while (a > Math.PI) a -= Math.PI * 2;
-        while (a < -Math.PI) a += Math.PI * 2;
-        return a;
-    }
-
-    function update() {
-        if (isGameOver) return;
-
+    function step() {
+        direction = nextDirection;
         const head = snake[0];
 
-        // Atualiza o ângulo em direção ao ponteiro do mouse/toque
-        if (pointerActive) {
-            const dx = pointerX - head.x;
-            const dy = pointerY - head.y;
-            if (Math.hypot(dx, dy) > 8) {
-                targetAngle = Math.atan2(dy, dx);
-            }
+        // Move na grade e atravessa as bordas suavemente (sem obstáculos)
+        let newX = (head.x + direction.x + GRID_COUNT) % GRID_COUNT;
+        let newY = (head.y + direction.y + GRID_COUNT) % GRID_COUNT;
+
+        // Verifica colisão com o próprio corpo
+        const hitSelf = snake.some(seg => seg.x === newX && seg.y === newY);
+        if (hitSelf) {
+            endGame();
+            return;
         }
 
-        // Rotação suave para evitar giros bruscos que geram autocolisão acidental
-        const diff = normalizeAngle(targetAngle - angle);
-        const turnRate = 0.14;
-        angle += diff * turnRate;
-
-        // Nova posição da cabeça (sem obstáculos e atravessando bordas suavemente)
-        let newX = head.x + Math.cos(angle) * speed;
-        let newY = head.y + Math.sin(angle) * speed;
-
-        if (newX < 0) newX += WIDTH;
-        if (newX > WIDTH) newX -= WIDTH;
-        if (newY < 0) newY += HEIGHT;
-        if (newY > HEIGHT) newY -= HEIGHT;
-
-        // Insere nova cabeça
         snake.unshift({ x: newX, y: newY });
 
-        // Mantém o espaçamento uniforme apenas quando o corpo se afasta
-        for (let i = 1; i < snake.length; i++) {
-            const prev = snake[i - 1];
-            const curr = snake[i];
-            let dx = prev.x - curr.x;
-            let dy = prev.y - curr.y;
-
-            // Corrige cálculo de distância quando atravessa a borda (wrap-around)
-            if (dx > WIDTH / 2) dx -= WIDTH;
-            if (dx < -WIDTH / 2) dx += WIDTH;
-            if (dy > HEIGHT / 2) dy -= HEIGHT;
-            if (dy < -HEIGHT / 2) dy += HEIGHT;
-
-            const dist = Math.hypot(dx, dy);
-            if (dist > SEGMENT_SPACING) {
-                const moveRatio = (dist - SEGMENT_SPACING) / dist;
-                curr.x += dx * moveRatio;
-                curr.y += dy * moveRatio;
-
-                if (curr.x < 0) curr.x += WIDTH;
-                if (curr.x > WIDTH) curr.x -= WIDTH;
-                if (curr.y < 0) curr.y += HEIGHT;
-                if (curr.y > HEIGHT) curr.y -= HEIGHT;
-            }
-        }
-
-        // Limita ao tamanho atual da cobrinha
-        while (snake.length > targetLength) {
-            snake.pop();
-        }
-
         // Verifica se comeu a fruta
-        const distToFruit = Math.hypot(newX - fruit.x, newY - fruit.y);
-        if (distToFruit < SEGMENT_RADIUS + FRUIT_RADIUS) {
+        if (newX === fruit.x && newY === fruit.y) {
             score += 1;
-            targetLength += 8; // Aumenta o tamanho da cobrinha
-            speed = Math.min(MAX_SPEED, speed + SPEED_INCREMENT); // Aumenta velocidade
-            fruit = randomFruit(fruit.emoji); // Troca a fruta e a posição
+            moveInterval = Math.max(MIN_INTERVAL, moveInterval - SPEED_STEP);
+            fruit = randomFruit(fruit.emoji);
             updateHUD();
-        }
-
-        // Verifica colisão com o próprio corpo (ignora os primeiros segmentos próximos da cabeça)
-        const ignoreSegments = 18;
-        for (let i = ignoreSegments; i < snake.length; i++) {
-            const seg = snake[i];
-            const dx = newX - seg.x;
-            const dy = newY - seg.y;
-            const dist = Math.hypot(dx, dy);
-
-            if (dist < SEGMENT_RADIUS * 1.15) {
-                endGame();
-                return;
-            }
+        } else {
+            snake.pop();
         }
     }
 
@@ -427,67 +339,87 @@ game_html = """
         overlayEl.classList.add("visible");
     }
 
-    function drawGrid() {
-        ctx.strokeStyle = "rgba(48, 54, 61, 0.25)";
-        ctx.lineWidth = 1;
-        const step = 40;
-        for (let x = 0; x <= WIDTH; x += step) {
-            ctx.beginPath();
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, HEIGHT);
-            ctx.stroke();
-        }
-        for (let y = 0; y <= HEIGHT; y += step) {
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(WIDTH, y);
-            ctx.stroke();
-        }
-    }
-
-    function draw() {
-        ctx.clearRect(0, 0, WIDTH, HEIGHT);
-        drawGrid();
-
-        // Desenha a fruta
-        ctx.font = "24px Arial";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(fruit.emoji, fruit.x, fruit.y);
-
-        // Desenha o corpo da cobrinha (da cauda para a cabeça)
-        for (let i = snake.length - 1; i >= 0; i--) {
-            const seg = snake[i];
-            const isHead = i === 0;
-            const ratio = 1 - i / snake.length;
-            const radius = isHead ? SEGMENT_RADIUS + 2 : Math.max(5.5, SEGMENT_RADIUS * (0.65 + 0.35 * ratio));
-
-            ctx.beginPath();
-            ctx.arc(seg.x, seg.y, radius, 0, Math.PI * 2);
-            ctx.fillStyle = isHead ? "#56d364" : `rgb(${Math.floor(35 + ratio * 25)}, ${Math.floor(140 + ratio * 65)}, ${Math.floor(65 + ratio * 30)})`;
-            ctx.fill();
-
-            if (isHead) {
-                // Olhos voltados para a direção do movimento
-                const eyeOffset = 5;
-                const eyeSpread = 0.55;
-                const eye1X = seg.x + Math.cos(angle + eyeSpread) * eyeOffset;
-                const eye1Y = seg.y + Math.sin(angle + eyeSpread) * eyeOffset;
-                const eye2X = seg.x + Math.cos(angle - eyeSpread) * eyeOffset;
-                const eye2Y = seg.y + Math.sin(angle - eyeSpread) * eyeOffset;
-
-                ctx.fillStyle = "#0b0f14";
-                ctx.beginPath();
-                ctx.arc(eye1X, eye1Y, 2.2, 0, Math.PI * 2);
-                ctx.arc(eye2X, eye2Y, 2.2, 0, Math.PI * 2);
-                ctx.fill();
+    // Desenha o fundo em grade xadrez para a cobrinha ocupar as linhas
+    function drawBackground() {
+        for (let row = 0; row < GRID_COUNT; row++) {
+            for (let col = 0; col < GRID_COUNT; col++) {
+                ctx.fillStyle = (row + col) % 2 === 0 ? "#16241d" : "#1b2c24";
+                ctx.fillRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
             }
         }
     }
 
-    function gameLoop() {
-        update();
+    function draw() {
+        drawBackground();
+
+        // Desenha a fruta centralizada na célula da grade
+        ctx.font = `${Math.floor(CELL_SIZE * 0.8)}px Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+            fruit.emoji,
+            fruit.x * CELL_SIZE + CELL_SIZE / 2,
+            fruit.y * CELL_SIZE + CELL_SIZE / 2 + 1
+        );
+
+        // Desenha a cobrinha ocupando exatamente cada célula da linha do fundo
+        snake.forEach((seg, index) => {
+            const x = seg.x * CELL_SIZE;
+            const y = seg.y * CELL_SIZE;
+            const isHead = index === 0;
+
+            ctx.fillStyle = isHead ? "#56d364" : (index % 2 === 0 ? "#2ea043" : "#268438");
+            ctx.fillRect(x, y, CELL_SIZE, CELL_SIZE);
+
+            // Borda sutil para destacar cada gomo da cobrinha na grade
+            ctx.strokeStyle = "#121f18";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, CELL_SIZE, CELL_SIZE);
+
+            // Olhos na cabeça seguindo a direção do movimento
+            if (isHead) {
+                ctx.fillStyle = "#0b0f14";
+                const r = 2.6;
+                let e1x, e1y, e2x, e2y;
+
+                if (direction.x === 1) {
+                    e1x = x + CELL_SIZE - 7; e1y = y + 7;
+                    e2x = x + CELL_SIZE - 7; e2y = y + CELL_SIZE - 7;
+                } else if (direction.x === -1) {
+                    e1x = x + 7; e1y = y + 7;
+                    e2x = x + 7; e2y = y + CELL_SIZE - 7;
+                } else if (direction.y === -1) {
+                    e1x = x + 7; e1y = y + 7;
+                    e2x = x + CELL_SIZE - 7; e2y = y + 7;
+                } else {
+                    e1x = x + 7; e1y = y + CELL_SIZE - 7;
+                    e2x = x + CELL_SIZE - 7; e2y = y + CELL_SIZE - 7;
+                }
+
+                ctx.beginPath();
+                ctx.arc(e1x, e1y, r, 0, Math.PI * 2);
+                ctx.arc(e2x, e2y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        });
+    }
+
+    function gameLoop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const delta = timestamp - lastTime;
+        lastTime = timestamp;
+
+        if (!isGameOver) {
+            accumulator += delta;
+            while (accumulator >= moveInterval) {
+                step();
+                accumulator -= moveInterval;
+                if (isGameOver) break;
+            }
+        }
+
         draw();
+
         if (!isGameOver) {
             animationFrameId = requestAnimationFrame(gameLoop);
         }

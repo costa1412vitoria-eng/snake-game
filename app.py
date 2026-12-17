@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Circuito Completo",
-    page_icon="🏁",
+    page_title="Mundo 3D • Mapa Gigante & Pista Vermelha",
+    page_icon="🏎️",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Circuito Completo</title>
+<title>Mundo 3D • Mapa Gigante & Pista Vermelha</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -311,7 +311,7 @@ GAME_HTML = r"""
   <div class="hud">
     <div class="stat">
       <span class="label">Dinheiro</span>
-      <span id="moneyEl" class="val money">R$ 250</span>
+      <span id="moneyEl" class="val money">R$ 500</span>
     </div>
     <div class="stat">
       <span class="label">Distância</span>
@@ -345,19 +345,19 @@ GAME_HTML = r"""
       <div class="minimap-legend">
         <span>🏪 Carros</span>
         <span>👔 Roupas</span>
-        <span>🌉 Circuito</span>
+        <span style="color:#f87171;">━ Pista</span>
       </div>
     </div>
 
     <div id="promptBanner" class="prompt-banner">
-      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até o arco de largada ou entre na água!
+      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Retas longas para acelerar!
     </div>
 
     <div id="raceResultOverlay" class="modal-overlay">
       <div class="result-card">
         <div class="result-sub">🏁 CORRIDA CONCLUÍDA</div>
         <div id="resultPosEl" class="result-pos">1º LUGAR</div>
-        <div id="resultPrizeEl" class="result-prize">+ R$ 240</div>
+        <div id="resultPrizeEl" class="result-prize">+ R$ 450</div>
         <div id="resultDetailEl" class="result-sub">Você cruzou o arco de chegada!</div>
         <button id="closeResultBtn" class="btn btn-green" type="button" style="padding:10px 16px; font-size:0.9rem;">
           Continuar Jogando
@@ -367,7 +367,7 @@ GAME_HTML = r"""
 
     <div id="carShopOverlay" class="modal-overlay">
       <div class="modal-header">
-        <h3>🏪 Loja de Carros & Tuning</h3>
+        <h3>🏪 Loja de Carros, Cor & Tuning</h3>
         <button id="closeCarShopBtn" class="btn btn-red" type="button">Fechar (Esc)</button>
       </div>
       <div class="modal-grid">
@@ -376,34 +376,34 @@ GAME_HTML = r"""
           <div class="catalog-list" id="carsList"></div>
         </div>
         <div class="card">
-          <h4>🔧 Tuning do Carro Atual</h4>
+          <h4>🔧 Tuning & Pintura do Carro Atual</h4>
           <div class="item-row">
             <div class="item-info">
               <span class="item-name" id="motorLabel">Motor Nv. 1</span>
-              <span class="item-sub">+Velocidade e +Dinheiro por distância</span>
+              <span class="item-sub">+Velocidade máxima e +Ganho</span>
             </div>
-            <button id="buyMotorBtn" class="btn btn-green" type="button">R$ 80</button>
+            <button id="buyMotorBtn" class="btn btn-green" type="button">R$ 450</button>
           </div>
           <div>
-            <div class="item-sub" style="margin-bottom:6px;">🎨 Pintura do veículo:</div>
+            <div class="item-sub" style="margin-bottom:6px;">🎨 Mudar cor do carro:</div>
             <div class="color-row" id="carColorSwatches"></div>
           </div>
         </div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#8b949e;">
-        <span>Saldo: <strong id="carShopMoney" style="color:#3fb950;">R$ 250</strong></span>
+        <span>Saldo: <strong id="carShopMoney" style="color:#3fb950;">R$ 500</strong></span>
         <span>Acesso liberado perto da Loja de Carros</span>
       </div>
     </div>
 
     <div id="clothShopOverlay" class="modal-overlay">
       <div class="modal-header">
-        <h3>👔 Loja de Roupas Básicas</h3>
+        <h3>👔 Loja de Roupas Premium</h3>
         <button id="closeClothShopBtn" class="btn btn-red" type="button">Fechar (Esc)</button>
       </div>
       <div class="modal-grid">
         <div class="card">
-          <h4>🧥 Modelos de Roupa</h4>
+          <h4>🧥 Conjuntos Detalhados (Terno é o mais caro)</h4>
           <div class="outfit-list" id="outfitsList"></div>
         </div>
         <div class="card">
@@ -416,19 +416,19 @@ GAME_HTML = r"""
             <button id="toggleCapBtn" class="btn btn-purple" type="button">Tirar Boné</button>
           </div>
           <div class="item-sub">
-            Modelos: <strong>Terno</strong>, <strong>Praia</strong>, <strong>Calça</strong> e <strong>Shorts</strong>.
+            Mais caro: <strong>Terno Executivo</strong> (lapela, gravata, lenço e sapatos).
           </div>
         </div>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#8b949e;">
-        <span>Saldo: <strong id="clothShopMoney" style="color:#3fb950;">R$ 250</strong></span>
+        <span>Saldo: <strong id="clothShopMoney" style="color:#3fb950;">R$ 500</strong></span>
         <span>Acesso liberado perto da Loja de Roupas</span>
       </div>
     </div>
   </div>
 
   <div class="bar">
-    <div class="hint" id="statusHint">Vá até o arco de largada ao redor do mapa para iniciar uma corrida!</div>
+    <div class="hint" id="statusHint">Mapa gigante com retas longas e poucas curvas para acelerar no máximo!</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button id="beatBtn" class="btn btn-teal" type="button">♪ Toque: OFF</button>
       <button id="startRaceBtn" class="btn btn-pink" type="button" disabled>Iniciar Corrida</button>
@@ -441,58 +441,60 @@ GAME_HTML = r"""
 
 <script>
 (function () {
-  var WORLD_SIZE = 160;
+  var WORLD_SIZE = 320;
   var HALF_W = WORLD_SIZE / 2;
-  var SHOP_INTERACT_DIST = 9.5;
-  var WATER_MIN_X = 62;
+  var SHOP_INTERACT_DIST = 11.5;
+  var WATER_MIN_X = 124;
 
-  var CAR_SHOP_POS = { x: 16, z: -24 };
-  var CLOTH_SHOP_POS = { x: -16, z: -24 };
+  var CAR_SHOP_POS = { x: 22, z: -30 };
+  var CLOTH_SHOP_POS = { x: -22, z: -30 };
 
+  // Circuito grande com poucas curvas e retas bem longas para carros rápidos
   var CIRCUIT_WAYPOINTS = [
-    { x: 0, z: 56 },
-    { x: 34, z: 56 },
-    { x: 66, z: 42 },
-    { x: 70, z: 12 },
-    { x: 70, z: -18 },
-    { x: 58, z: -56 },
-    { x: 18, z: -60 },
-    { x: -24, z: -60 },
-    { x: -62, z: -52 },
-    { x: -64, z: -12 },
-    { x: -64, z: 34 },
-    { x: -42, z: 56 }
+    { x: 0, z: 112 },
+    { x: 96, z: 112 },
+    { x: 132, z: 76 },
+    { x: 132, z: -76 },
+    { x: 96, z: -112 },
+    { x: -96, z: -112 },
+    { x: -132, z: -76 },
+    { x: -132, z: 76 },
+    { x: -96, z: 112 }
   ];
 
   function getCircuitHeightAt(x, z) {
     var dx = 0;
-    if (x < 56) dx = 56 - x;
-    else if (x > 74) dx = x - 74;
+    if (x < 120) dx = 120 - x;
+    else if (x > 144) dx = x - 144;
 
     var dz = 0;
-    if (z < -26) dz = -26 - z;
-    else if (z > 20) dz = z - 20;
+    if (z < -42) dz = -42 - z;
+    else if (z > 32) dz = z - 32;
 
     var distBridgeZone = Math.hypot(dx, dz);
-    if (distBridgeZone >= 12) return 0;
-    var t = 1 - distBridgeZone / 12;
-    return t * t * (3 - 2 * t) * 1.65;
+    if (distBridgeZone >= 18) return 0;
+    var t = 1 - distBridgeZone / 18;
+    return t * t * (3 - 2 * t) * 1.85;
   }
 
   function getWaterSurfaceY(x, z, timeSec) {
-    return 0.14 + Math.sin(x * 0.25 + timeSec * 2.4) * 0.05 + Math.cos(z * 0.22 + timeSec * 1.9) * 0.05;
+    return 0.14 + Math.sin(x * 0.22 + timeSec * 2.4) * 0.05 + Math.cos(z * 0.18 + timeSec * 1.9) * 0.05;
   }
 
   function isInWater(x, z, y) {
     return x >= WATER_MIN_X && y <= 0.28;
   }
 
-  // Som instrumental via Web Audio API
+  // Áudio: toquinho musical original + som suave do motor do carro andando
   var audioCtx = null;
   var beatTimer = null;
   var beatPlaying = false;
   var beatStep = 0;
-  var beatNotes = [174.61, 207.65, 261.63, 311.13, 261.63, 207.65, 155.56, 196.00];
+  var lastEngineSoundTime = 0;
+
+  // Melodia original em Lá menor / Fá / Dó / Sol para o "toquinho"
+  var melodyNotes = [440.00, 523.25, 659.25, 587.33, 523.25, 392.00, 440.00, 329.63];
+  var bassNotes = [110.00, 110.00, 87.31, 87.31, 130.81, 130.81, 98.00, 98.00];
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -517,11 +519,36 @@ GAME_HTML = r"""
       osc.frequency.exponentialRampToValueAtTime(slideToFreq, now + dur);
     }
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(vol || 0.1, now + 0.015);
+    gain.gain.linearRampToValueAtTime(vol || 0.09, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
     osc.connect(gain).connect(ctx.destination);
     osc.start(now);
     osc.stop(now + dur + 0.02);
+  }
+
+  function playEngineTick(speedAbs) {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    var interval = Math.max(0.065, 0.16 - Math.min(0.09, speedAbs * 0.0018));
+    if (now - lastEngineSoundTime < interval) return;
+    lastEngineSoundTime = now;
+
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "sawtooth";
+    var baseHz = 52 + Math.min(95, speedAbs * 2.1);
+    osc.frequency.setValueAtTime(baseHz, now);
+    osc.frequency.exponentialRampToValueAtTime(baseHz * 0.78, now + 0.07);
+
+    // Som baixo para não incomodar
+    gain.gain.setValueAtTime(0.0008, now);
+    gain.gain.linearRampToValueAtTime(0.022, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0004, now + 0.075);
+
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
   }
 
   function playBeatStep() {
@@ -529,31 +556,32 @@ GAME_HTML = r"""
     var ctx = ensureAudio();
     if (!ctx) return;
     var now = ctx.currentTime;
+    var idx = beatStep % melodyNotes.length;
 
-    if (beatStep % 2 === 0) {
-      var kOsc = ctx.createOscillator();
-      var kGain = ctx.createGain();
-      kOsc.type = "sine";
-      kOsc.frequency.setValueAtTime(132, now);
-      kOsc.frequency.exponentialRampToValueAtTime(42, now + 0.13);
-      kGain.gain.setValueAtTime(0.2, now);
-      kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      kOsc.connect(kGain).connect(ctx.destination);
-      kOsc.start(now);
-      kOsc.stop(now + 0.15);
-    }
+    // Toquinho de baixo macio
+    var bOsc = ctx.createOscillator();
+    var bGain = ctx.createGain();
+    bOsc.type = "sine";
+    bOsc.frequency.setValueAtTime(bassNotes[idx], now);
+    bGain.gain.setValueAtTime(0.001, now);
+    bGain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+    bGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+    bOsc.connect(bGain).connect(ctx.destination);
+    bOsc.start(now);
+    bOsc.stop(now + 0.23);
 
-    var freq = beatNotes[beatStep % beatNotes.length];
-    var osc = ctx.createOscillator();
-    var gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.09, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.21);
+    // Toquinho principal (plucked / marimba suave)
+    var mOsc = ctx.createOscillator();
+    var mGain = ctx.createGain();
+    mOsc.type = "sine";
+    mOsc.frequency.setValueAtTime(melodyNotes[idx], now);
+    mOsc.frequency.exponentialRampToValueAtTime(melodyNotes[idx] * 1.004, now + 0.14);
+    mGain.gain.setValueAtTime(0.001, now);
+    mGain.gain.linearRampToValueAtTime(0.075, now + 0.012);
+    mGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.19);
+    mOsc.connect(mGain).connect(ctx.destination);
+    mOsc.start(now);
+    mOsc.stop(now + 0.2);
 
     beatStep++;
   }
@@ -565,7 +593,7 @@ GAME_HTML = r"""
       ensureAudio();
       beatStep = 0;
       playBeatStep();
-      beatTimer = setInterval(playBeatStep, 230);
+      beatTimer = setInterval(playBeatStep, 220);
       beatBtn.textContent = "♪ Toque: ON";
       beatBtn.className = "btn btn-green";
     } else {
@@ -576,10 +604,11 @@ GAME_HTML = r"""
     }
   }
 
+  // Preços mais altos nos carros
   var CAR_CATALOG = [
-    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 24, moneyMult: 1, level: 1, w: 1.92, h: 0.72, l: 3.75, cabinL: 1.9, color: 0xe63946, style: "hatch" },
-    { id: "sport", name: "Esportivo GT", price: 320, baseSpeed: 34, moneyMult: 2, level: 2, w: 2.06, h: 0.58, l: 4.25, cabinL: 1.8, color: 0x0ea5e9, style: "sport" },
-    { id: "super", name: "Supercarro V12", price: 750, baseSpeed: 44, moneyMult: 3, level: 3, w: 2.16, h: 0.5, l: 4.55, cabinL: 1.6, color: 0xfacc15, style: "super" }
+    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 30, moneyMult: 1, level: 1, w: 1.95, h: 0.74, l: 3.8, cabinL: 1.95, color: 0xe63946, style: "hatch" },
+    { id: "sport", name: "Esportivo GT", price: 1400, baseSpeed: 44, moneyMult: 2, level: 2, w: 2.1, h: 0.6, l: 4.35, cabinL: 1.8, color: 0x0ea5e9, style: "sport" },
+    { id: "super", name: "Supercarro V12", price: 3200, baseSpeed: 58, moneyMult: 3, level: 3, w: 2.22, h: 0.52, l: 4.65, cabinL: 1.65, color: 0xfacc15, style: "super" }
   ];
 
   var PAINTS = [
@@ -591,25 +620,76 @@ GAME_HTML = r"""
     { name: "Branco", hex: 0xf8fafc, css: "#f8fafc" }
   ];
 
+  // Roupas mais caras e elaboradas — Terno sendo o mais caro (R$ 1.800)
   var OUTFIT_CATALOG = [
-    { id: "calca", name: "Básico com Calça", tag: "Camiseta + Calça", price: 0, bottomType: "pants", skin: 0xf5cfa0, hair: 0x2b1b12, top: 0x0284c7, bottom: 0x1e293b, cap: 0x38bdf8 },
-    { id: "terno", name: "Terno Clássico", tag: "Paletó + Calça Social", price: 160, bottomType: "pants", skin: 0xf5cfa0, hair: 0x1f2937, top: 0x1e293b, bottom: 0x0f172a, cap: 0x475569 },
-    { id: "praia", name: "Roupa de Praia", tag: "Regata + Shorts Praia", price: 110, bottomType: "shorts", skin: 0xd49a6a, hair: 0x3b2314, top: 0xf97316, bottom: 0x06b6d4, cap: 0xfef08a },
-    { id: "shorts", name: "Básico com Shorts", tag: "Camiseta + Shorts", price: 80, bottomType: "shorts", skin: 0xe0ac69, hair: 0x111827, top: 0x16a34a, bottom: 0x334155, cap: 0x4ade80 }
+    {
+      id: "calca",
+      name: "Urbano com Calça",
+      tag: "Jaqueta + Cinto + Calça",
+      price: 0,
+      bottomType: "pants",
+      skin: 0xf5cfa0,
+      hair: 0x2b1b12,
+      top: 0x0284c7,
+      accent: 0x38bdf8,
+      bottom: 0x1e293b,
+      cap: 0x38bdf8
+    },
+    {
+      id: "shorts",
+      name: "Esportivo Shorts",
+      tag: "Camisa Polo + Faixa + Shorts",
+      price: 650,
+      bottomType: "shorts",
+      skin: 0xe0ac69,
+      hair: 0x111827,
+      top: 0x16a34a,
+      accent: 0xfacc15,
+      bottom: 0x1e3a8a,
+      cap: 0x4ade80
+    },
+    {
+      id: "praia",
+      name: "Resort Praia",
+      tag: "Camisa Estampada + Bermuda",
+      price: 1150,
+      bottomType: "shorts",
+      skin: 0xd49a6a,
+      hair: 0x3b2314,
+      top: 0xf97316,
+      accent: 0xfef08a,
+      bottom: 0x0284c7,
+      cap: 0xfef08a
+    },
+    {
+      id: "terno",
+      name: "Terno Executivo",
+      tag: "Blazer + Gravata + Lenço + Social",
+      price: 1800,
+      bottomType: "pants",
+      skin: 0xf5cfa0,
+      hair: 0x1f2937,
+      top: 0x111827,
+      accent: 0xdc2626,
+      bottom: 0x090d16,
+      cap: 0x475569
+    }
   ];
 
   function createCarSVG(car, paintHex) {
     var col = "#" + paintHex.toString(16).padStart(6, "0");
     var spoiler = car.style === "super"
-      ? '<rect x="54" y="13" width="8" height="3" rx="1" fill="#0f172a"/><rect x="57" y="16" width="2" height="6" fill="#334155"/>'
+      ? '<rect x="54" y="12" width="9" height="3" rx="1" fill="#0f172a"/><rect x="57" y="15" width="2" height="7" fill="#475569"/>'
       : '';
+    var stripe = '<rect x="12" y="25" width="46" height="2" fill="#ffffff" opacity="0.45"/>';
     return (
       '<svg width="66" height="42" viewBox="0 0 68 42" xmlns="http://www.w3.org/2000/svg">' +
         spoiler +
         '<path d="M10 26 L16 16 L43 16 L54 24 L62 25 L62 31 L8 31 Z" fill="' + col + '"/>' +
+        stripe +
         '<polygon points="18,18 41,18 49,24 14,24" fill="#bae6fd"/>' +
-        '<circle cx="19" cy="31" r="5.5" fill="#0f172a"/><circle cx="19" cy="31" r="2.2" fill="#cbd5e1"/>' +
-        '<circle cx="51" cy="31" r="5.5" fill="#0f172a"/><circle cx="51" cy="31" r="2.2" fill="#cbd5e1"/>' +
+        '<circle cx="19" cy="31" r="5.5" fill="#0f172a"/><circle cx="19" cy="31" r="2.4" fill="#e2e8f0"/>' +
+        '<circle cx="51" cy="31" r="5.5" fill="#0f172a"/><circle cx="51" cy="31" r="2.4" fill="#e2e8f0"/>' +
       '</svg>'
     );
   }
@@ -618,6 +698,7 @@ GAME_HTML = r"""
     var skinCss = "#" + item.skin.toString(16).padStart(6, "0");
     var hairCss = "#" + item.hair.toString(16).padStart(6, "0");
     var topCss = "#" + item.top.toString(16).padStart(6, "0");
+    var accCss = "#" + item.accent.toString(16).padStart(6, "0");
     var botCss = "#" + item.bottom.toString(16).padStart(6, "0");
     var isSuit = item.id === "terno";
     var isShorts = item.bottomType === "shorts";
@@ -630,9 +711,11 @@ GAME_HTML = r"""
       : '<rect x="17" y="40" width="7" height="20" rx="2" fill="' + botCss + '"/>' +
         '<rect x="26" y="40" width="7" height="20" rx="2" fill="' + botCss + '"/>';
 
-    var tieSvg = isSuit
-      ? '<polygon points="25,23 22.5,27 25,38 27.5,27" fill="#ef4444"/>'
-      : '';
+    var detailSvg = isSuit
+      ? '<polygon points="25,22 22.5,27 25,38 27.5,27" fill="' + accCss + '"/>' +
+        '<rect x="28" y="24" width="4" height="2.5" fill="' + accCss + '"/>' +
+        '<rect x="16" y="38.5" width="18" height="2.2" fill="#facc15"/>'
+      : '<rect x="16" y="38.5" width="18" height="2" fill="' + accCss + '"/>';
 
     return (
       '<svg width="44" height="60" viewBox="0 0 50 64" xmlns="http://www.w3.org/2000/svg">' +
@@ -641,9 +724,9 @@ GAME_HTML = r"""
         '<circle cx="22" cy="12" r="1.4" fill="#0f172a"/>' +
         '<circle cx="28" cy="12" r="1.4" fill="#0f172a"/>' +
         '<rect x="16" y="21" width="18" height="19" rx="3" fill="' + topCss + '"/>' +
-        tieSvg +
-        '<rect x="10" y="22" width="5" height="16" rx="2" fill="' + skinCss + '"/>' +
-        '<rect x="35" y="22" width="5" height="16" rx="2" fill="' + skinCss + '"/>' +
+        detailSvg +
+        '<rect x="10" y="22" width="5" height="16" rx="2" fill="' + topCss + '"/>' +
+        '<rect x="35" y="22" width="5" height="16" rx="2" fill="' + topCss + '"/>' +
         bottomSvg +
       '</svg>'
     );
@@ -664,7 +747,7 @@ GAME_HTML = r"""
     var tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 26);
+    tex.repeat.set(10, 40);
     return tex;
   }
 
@@ -682,7 +765,7 @@ GAME_HTML = r"""
     var tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(24, 24);
+    tex.repeat.set(42, 42);
     return tex;
   }
 
@@ -700,7 +783,7 @@ GAME_HTML = r"""
     var tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(10, 24);
+    tex.repeat.set(14, 42);
     return tex;
   }
 
@@ -746,11 +829,11 @@ GAME_HTML = r"""
 
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x69b5e8);
-  scene.fog = new THREE.Fog(0x7cc4f0, 65, 190);
+  scene.fog = new THREE.Fog(0x7cc4f0, 95, 290);
 
   var width = stage.clientWidth || 860;
   var height = stage.clientHeight || 475;
-  var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 280);
+  var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 420);
 
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(width, height);
@@ -761,7 +844,7 @@ GAME_HTML = r"""
 
   scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x2d4a32, 0.92));
   var sun = new THREE.DirectionalLight(0xfff5d6, 1.12);
-  sun.position.set(35, 55, 28);
+  sun.position.set(60, 85, 45);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 1024;
   sun.shadow.mapSize.height = 1024;
@@ -777,47 +860,46 @@ GAME_HTML = r"""
   scene.add(ground);
 
   var cityPlaza = new THREE.Mesh(
-    new THREE.PlaneGeometry(54, 56),
+    new THREE.PlaneGeometry(92, 92),
     new THREE.MeshStandardMaterial({ color: 0x526071, roughness: 0.85 })
   );
   cityPlaza.rotation.x = -Math.PI / 2;
-  cityPlaza.position.set(0, 0.01, -18);
+  cityPlaza.position.set(0, 0.01, -24);
   cityPlaza.receiveShadow = true;
   scene.add(cityPlaza);
 
   var roadTex = makeAsphaltTexture();
   var roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
-  var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(9, 110), roadMat);
+  var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(11, 240), roadMat);
   mainRoadNS.rotation.x = -Math.PI / 2;
-  mainRoadNS.position.set(0, 0.02, -4);
+  mainRoadNS.position.set(0, 0.02, 0);
   mainRoadNS.receiveShadow = true;
   scene.add(mainRoadNS);
 
-  var mainRoadEW = new THREE.Mesh(new THREE.PlaneGeometry(110, 8.5), roadMat);
+  var mainRoadEW = new THREE.Mesh(new THREE.PlaneGeometry(240, 10), roadMat);
   mainRoadEW.rotation.x = -Math.PI / 2;
   mainRoadEW.position.set(0, 0.02, 0);
   mainRoadEW.receiveShadow = true;
   scene.add(mainRoadEW);
 
   var sand = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, WORLD_SIZE),
+    new THREE.PlaneGeometry(34, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ map: makeSandTexture(), roughness: 0.9 })
   );
   sand.rotation.x = -Math.PI / 2;
-  sand.position.set(50, 0.0, 0);
+  sand.position.set(108, 0.0, 0);
   sand.receiveShadow = true;
   scene.add(sand);
 
-  // Leito de areia sob a água + superfície de água translúcida e animada
   var seabed = new THREE.Mesh(
-    new THREE.PlaneGeometry(22, WORLD_SIZE),
+    new THREE.PlaneGeometry(36, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0x99794c, roughness: 0.95 })
   );
   seabed.rotation.x = -Math.PI / 2;
-  seabed.position.set(71, -0.35, 0);
+  seabed.position.set(142, -0.35, 0);
   scene.add(seabed);
 
-  var waterGeo = new THREE.PlaneGeometry(22, WORLD_SIZE, 24, 48);
+  var waterGeo = new THREE.PlaneGeometry(36, WORLD_SIZE, 28, 56);
   var waterBasePos = waterGeo.attributes.position.array.slice();
   var waterMat = new THREE.MeshPhysicalMaterial({
     color: 0x0ea5e9,
@@ -829,18 +911,17 @@ GAME_HTML = r"""
   });
   var waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.rotation.x = -Math.PI / 2;
-  waterMesh.position.set(71, 0.14, 0);
+  waterMesh.position.set(142, 0.14, 0);
   scene.add(waterMesh);
 
-  // Partículas de respingo na água
   var splashes = [];
-  var splashGeo = new THREE.SphereGeometry(0.14, 6, 6);
+  var splashGeo = new THREE.SphereGeometry(0.16, 6, 6);
   var splashMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
 
   function spawnSplashes(x, z, count) {
     for (var i = 0; i < count; i++) {
       var sm = new THREE.Mesh(splashGeo, splashMat);
-      sm.position.set(x + (Math.random() - 0.5) * 1.2, 0.25, z + (Math.random() - 0.5) * 1.2);
+      sm.position.set(x + (Math.random() - 0.5) * 1.3, 0.25, z + (Math.random() - 0.5) * 1.3);
       scene.add(sm);
       splashes.push({
         mesh: sm,
@@ -852,17 +933,16 @@ GAME_HTML = r"""
     }
   }
 
-  var trackMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.72 });
+  var trackMat = new THREE.MeshStandardMaterial({ color: 0x242933, roughness: 0.72 });
   var centerLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
   var bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.52, metalness: 0.25 });
   var railMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
   var pillarMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
   var curbMatA = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.55 });
   var curbMatB = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
-  var bollardMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
 
   var sampledPoints = [];
-  var stepsPerSeg = 14;
+  var stepsPerSeg = 18;
   for (var i = 0; i < CIRCUIT_WAYPOINTS.length; i++) {
     var pA = CIRCUIT_WAYPOINTS[i];
     var pB = CIRCUIT_WAYPOINTS[(i + 1) % CIRCUIT_WAYPOINTS.length];
@@ -880,13 +960,13 @@ GAME_HTML = r"""
     var mx = (pt0.x + pt1.x) / 2;
     var my = (pt0.y + pt1.y) / 2;
     var mz = (pt0.z + pt1.z) / 2;
-    var segLen = Math.hypot(pt1.x - pt0.x, pt1.z - pt0.z) + 0.55;
+    var segLen = Math.hypot(pt1.x - pt0.x, pt1.z - pt0.z) + 0.65;
     var ang = Math.atan2(pt1.x - pt0.x, pt1.z - pt0.z);
     var pitch = -Math.atan2(pt1.y - pt0.y, Math.hypot(pt1.x - pt0.x, pt1.z - pt0.z));
 
     var isBridge = my > 0.25;
     var segMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(8.8, isBridge ? 0.28 : 0.08, segLen),
+      new THREE.BoxGeometry(10.6, isBridge ? 0.3 : 0.08, segLen),
       isBridge ? bridgeDeckMat : trackMat
     );
     segMesh.position.set(mx, my + 0.04, mz);
@@ -897,8 +977,8 @@ GAME_HTML = r"""
     scene.add(segMesh);
 
     if (k % 2 === 0) {
-      var dash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, segLen * 0.45), centerLineMat);
-      dash.position.set(mx, my + (isBridge ? 0.19 : 0.09), mz);
+      var dash = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, segLen * 0.45), centerLineMat);
+      dash.position.set(mx, my + (isBridge ? 0.2 : 0.09), mz);
       dash.rotation.order = "YXZ";
       dash.rotation.y = ang;
       dash.rotation.x = pitch;
@@ -906,40 +986,34 @@ GAME_HTML = r"""
     }
 
     if (isBridge) {
-      var leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.72, segLen), railMat);
-      leftRail.position.set(mx - Math.cos(ang) * 4.25, my + 0.46, mz + Math.sin(ang) * 4.25);
+      var leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.78, segLen), railMat);
+      leftRail.position.set(mx - Math.cos(ang) * 5.1, my + 0.48, mz + Math.sin(ang) * 5.1);
       leftRail.rotation.order = "YXZ";
       leftRail.rotation.y = ang;
       leftRail.rotation.x = pitch;
 
-      var rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.72, segLen), railMat);
-      rightRail.position.set(mx + Math.cos(ang) * 4.25, my + 0.46, mz - Math.sin(ang) * 4.25);
+      var rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.78, segLen), railMat);
+      rightRail.position.set(mx + Math.cos(ang) * 5.1, my + 0.48, mz - Math.sin(ang) * 5.1);
       rightRail.rotation.order = "YXZ";
       rightRail.rotation.y = ang;
       rightRail.rotation.x = pitch;
       scene.add(leftRail, rightRail);
 
-      if (k % 3 === 0 && my > 0.55) {
+      if (k % 4 === 0 && my > 0.55) {
         var pillarH = my + 0.45;
-        var pillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, pillarH, 1.1), pillarMat);
+        var pillar = new THREE.Mesh(new THREE.BoxGeometry(1.2, pillarH, 1.2), pillarMat);
         pillar.position.set(mx, my - pillarH / 2 + 0.05, mz);
         scene.add(pillar);
       }
     } else {
-      var curbRight = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.13, segLen * 0.85), k % 2 === 0 ? curbMatA : curbMatB);
-      curbRight.position.set(mx + Math.cos(ang) * 4.5, my + 0.065, mz - Math.sin(ang) * 4.5);
+      var curbRight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, segLen * 0.85), k % 2 === 0 ? curbMatA : curbMatB);
+      curbRight.position.set(mx + Math.cos(ang) * 5.45, my + 0.07, mz - Math.sin(ang) * 5.45);
       curbRight.rotation.y = ang;
 
-      var curbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.13, segLen * 0.85), k % 2 === 0 ? curbMatB : curbMatA);
-      curbLeft.position.set(mx - Math.cos(ang) * 4.5, my + 0.065, mz + Math.sin(ang) * 4.5);
+      var curbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, segLen * 0.85), k % 2 === 0 ? curbMatB : curbMatA);
+      curbLeft.position.set(mx - Math.cos(ang) * 5.45, my + 0.07, mz + Math.sin(ang) * 5.45);
       curbLeft.rotation.y = ang;
       scene.add(curbRight, curbLeft);
-
-      if (k % 6 === 0) {
-        var post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.9, 8), bollardMat);
-        post.position.set(mx + Math.cos(ang) * 4.85, my + 0.45, mz - Math.sin(ang) * 4.85);
-        scene.add(post);
-      }
     }
   }
 
@@ -948,7 +1022,7 @@ GAME_HTML = r"""
   var startAng = Math.atan2(nextStartPt.x - startPt.x, nextStartPt.z - startPt.z);
 
   var startLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.4, 1.6),
+    new THREE.PlaneGeometry(10.0, 1.8),
     new THREE.MeshBasicMaterial({ color: 0xfacc15 })
   );
   startLine.rotation.x = -Math.PI / 2;
@@ -973,7 +1047,7 @@ GAME_HTML = r"""
     g.textBaseline = "middle";
     g.fillText(text, 320, 56);
     return new THREE.Mesh(
-      new THREE.PlaneGeometry(9.2, 1.55),
+      new THREE.PlaneGeometry(10.4, 1.6),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide })
     );
   }
@@ -982,24 +1056,24 @@ GAME_HTML = r"""
   var archPillarMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
   var archAccentMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 });
 
-  var leftTower = new THREE.Mesh(new THREE.BoxGeometry(0.75, 5.2, 0.75), archPillarMat);
-  leftTower.position.set(-4.6, 2.6, 0);
+  var leftTower = new THREE.Mesh(new THREE.BoxGeometry(0.85, 5.6, 0.85), archPillarMat);
+  leftTower.position.set(-5.3, 2.8, 0);
   leftTower.castShadow = true;
 
-  var rightTower = new THREE.Mesh(new THREE.BoxGeometry(0.75, 5.2, 0.75), archPillarMat);
-  rightTower.position.set(4.6, 2.6, 0);
+  var rightTower = new THREE.Mesh(new THREE.BoxGeometry(0.85, 5.6, 0.85), archPillarMat);
+  rightTower.position.set(5.3, 2.8, 0);
   rightTower.castShadow = true;
 
-  var topBeam = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.7, 0.9), archAccentMat);
-  topBeam.position.set(0, 5.1, 0);
+  var topBeam = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.75, 0.95), archAccentMat);
+  topBeam.position.set(0, 5.4, 0);
   topBeam.castShadow = true;
 
   var archBanner = makeArchBanner("LARGADA • CHEGADA");
-  archBanner.position.set(0, 5.1, 0.48);
+  archBanner.position.set(0, 5.4, 0.5);
 
   var archBannerBack = makeArchBanner("LARGADA • CHEGADA");
   archBannerBack.rotation.y = Math.PI;
-  archBannerBack.position.set(0, 5.1, -0.48);
+  archBannerBack.position.set(0, 5.4, -0.5);
 
   archGroup.add(leftTower, rightTower, topBeam, archBanner, archBannerBack);
   archGroup.position.set(startPt.x, startPt.y, startPt.z);
@@ -1029,10 +1103,10 @@ GAME_HTML = r"""
 
   var bColors = ["#334155", "#475569", "#2c4c6e", "#4a3b5c"];
   var buildingCoords = [
-    [-16, -38, 8, 12, 8],
-    [16, -38, 8, 11, 8],
-    [-20, 16, 8, 10, 7],
-    [20, 16, 8, 9, 7]
+    [-22, -52, 10, 15, 10],
+    [22, -52, 10, 14, 10],
+    [-26, 24, 10, 13, 9],
+    [26, 24, 10, 12, 9]
   ];
   buildingCoords.forEach(function (bc, idx) {
     var h = bc[3];
@@ -1063,93 +1137,92 @@ GAME_HTML = r"""
     g.textBaseline = "middle";
     g.fillText(text, 256, 50);
     return new THREE.Mesh(
-      new THREE.PlaneGeometry(8.2, 1.5),
+      new THREE.PlaneGeometry(8.6, 1.55),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })
     );
   }
 
-  // Loja de Carros detalhada
   var carShopGroup = new THREE.Group();
-  var cPad = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.2, 10.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+  var cPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.2, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
   cPad.position.y = 0.1;
   cPad.receiveShadow = true;
   carShopGroup.add(cPad);
 
-  var cHall = new THREE.Mesh(new THREE.BoxGeometry(9.0, 3.6, 7.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
-  cHall.position.set(0, 1.9, -0.4);
+  var cHall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.0, 8.2), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
+  cHall.position.set(0, 2.1, -0.4);
   cHall.castShadow = true;
   carShopGroup.add(cHall);
 
-  var cWindow = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.4, 0.14), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.65, roughness: 0.15 }));
-  cWindow.position.set(0, 1.45, 3.44);
+  var cWindow = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.5, 0.14), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.65, roughness: 0.15 }));
+  cWindow.position.set(0, 1.55, 3.74);
   carShopGroup.add(cWindow);
 
-  var cTrim = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.42, 7.9), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 }));
-  cTrim.position.set(0, 3.8, -0.4);
+  var cTrim = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.45, 8.5), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 }));
+  cTrim.position.set(0, 4.2, -0.4);
   carShopGroup.add(cTrim);
 
   var cSign = makeSignBoard("LOJA DE CARROS", "#0f172a", "#facc15");
-  cSign.position.set(0, 4.7, 3.35);
+  cSign.position.set(0, 5.15, 3.65);
   carShopGroup.add(cSign);
   carShopGroup.position.set(CAR_SHOP_POS.x, 0, CAR_SHOP_POS.z);
   scene.add(carShopGroup);
-  addSolidBox(CAR_SHOP_POS.x, CAR_SHOP_POS.z - 0.4, 9.0, 7.6);
+  addSolidBox(CAR_SHOP_POS.x, CAR_SHOP_POS.z - 0.4, 9.6, 8.2);
 
-  // Loja de Roupas detalhada
   var clothShopGroup = new THREE.Group();
-  var rPad = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.2, 10.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+  var rPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.2, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
   rPad.position.y = 0.1;
   rPad.receiveShadow = true;
   clothShopGroup.add(rPad);
 
-  var rHall = new THREE.Mesh(new THREE.BoxGeometry(9.0, 3.6, 7.6), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
-  rHall.position.set(0, 1.9, -0.4);
+  var rHall = new THREE.Mesh(new THREE.BoxGeometry(9.6, 4.0, 8.2), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
+  rHall.position.set(0, 2.1, -0.4);
   rHall.castShadow = true;
   clothShopGroup.add(rHall);
 
-  var rWindow = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.4, 0.14), new THREE.MeshStandardMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.6, roughness: 0.15 }));
-  rWindow.position.set(0, 1.45, 3.44);
+  var rWindow = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.5, 0.14), new THREE.MeshStandardMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.6, roughness: 0.15 }));
+  rWindow.position.set(0, 1.55, 3.74);
   clothShopGroup.add(rWindow);
 
-  var rTrim = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.42, 7.9), new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35 }));
-  rTrim.position.set(0, 3.8, -0.4);
+  var rTrim = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.45, 8.5), new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35 }));
+  rTrim.position.set(0, 4.2, -0.4);
   clothShopGroup.add(rTrim);
 
   var rSign = makeSignBoard("LOJA DE ROUPAS", "#1e1b4b", "#c084fc");
-  rSign.position.set(0, 4.7, 3.35);
+  rSign.position.set(0, 5.15, 3.65);
   clothShopGroup.add(rSign);
   clothShopGroup.position.set(CLOTH_SHOP_POS.x, 0, CLOTH_SHOP_POS.z);
   scene.add(clothShopGroup);
-  addSolidBox(CLOTH_SHOP_POS.x, CLOTH_SHOP_POS.z - 0.4, 9.0, 7.6);
+  addSolidBox(CLOTH_SHOP_POS.x, CLOTH_SHOP_POS.z - 0.4, 9.6, 8.2);
 
   var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
   var crownMatA = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85 });
   var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
   var treeSpots = [
-    [-36, -34], [-48, -28], [-38, -14], [-50, -8],
-    [-38, 14], [-50, 22], [-36, 36], [-24, -36]
+    [-55, -55], [-75, -40], [-60, -20], [-85, -10],
+    [-65, 25], [-85, 45], [-55, 65], [-38, -68],
+    [-95, -75], [-105, 15], [-45, 85], [45, -75]
   ];
   treeSpots.forEach(function (spot, idx) {
     var tg = new THREE.Group();
-    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.8, 8), trunkMat);
-    trunk.position.y = 0.9;
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 2.0, 8), trunkMat);
+    trunk.position.y = 1.0;
     trunk.castShadow = true;
     tg.add(trunk);
-    var crown = new THREE.Mesh(new THREE.ConeGeometry(1.85, 3.8, 8), idx % 2 === 0 ? crownMatA : crownMatB);
-    crown.position.y = 3.4;
+    var crown = new THREE.Mesh(new THREE.ConeGeometry(2.1, 4.2, 8), idx % 2 === 0 ? crownMatA : crownMatB);
+    crown.position.y = 3.8;
     crown.castShadow = true;
     tg.add(crown);
     tg.position.set(spot[0], 0, spot[1]);
     scene.add(tg);
-    addSolidBox(spot[0], spot[1], 1.1, 1.1);
+    addSolidBox(spot[0], spot[1], 1.2, 1.2);
   });
 
   var coins = [];
-  var coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16);
+  var coinGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.18, 16);
   var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
   var coinSpots = [
-    [0, -24], [0, 14], [12, -14], [-12, -14],
-    [-42, -10], [-46, 16], [34, 56], [70, -4], [42, -40]
+    [0, -40], [0, 22], [18, -18], [-18, -18],
+    [-75, -10], [-85, 30], [50, 112], [132, 0], [70, -112]
   ];
   coinSpots.forEach(function (cs) {
     var cm = new THREE.Mesh(coinGeo, coinMat);
@@ -1166,23 +1239,23 @@ GAME_HTML = r"""
   function createBotCarMesh(colorHex) {
     var g = new THREE.Group();
     var body = new THREE.Mesh(
-      new THREE.BoxGeometry(1.95, 0.65, 4.0),
+      new THREE.BoxGeometry(2.0, 0.68, 4.1),
       new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.35 })
     );
-    body.position.y = 0.62;
+    body.position.y = 0.64;
     body.castShadow = true;
     g.add(body);
 
     var cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(1.6, 0.52, 1.8),
+      new THREE.BoxGeometry(1.65, 0.54, 1.85),
       new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.2, metalness: 0.4 })
     );
-    cabin.position.set(0, 1.16, 0.08);
+    cabin.position.set(0, 1.2, 0.08);
     g.add(cabin);
 
-    var wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12);
+    var wGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 12);
     var wMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
-    [[-0.95, 0.36, -1.25], [0.95, 0.36, -1.25], [-0.95, 0.36, 1.25], [0.95, 0.36, 1.25]].forEach(function (p) {
+    [[-0.98, 0.38, -1.28], [0.98, 0.38, -1.28], [-0.98, 0.38, 1.28], [0.98, 0.38, 1.28]].forEach(function (p) {
       var w = new THREE.Mesh(wGeo, wMat);
       w.rotation.z = Math.PI / 2;
       w.position.set(p[0], p[1], p[2]);
@@ -1206,6 +1279,13 @@ GAME_HTML = r"""
     body.castShadow = true;
     carGroup.add(body);
 
+    var hoodStripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.04, carDef.l * 0.88),
+      new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+    );
+    hoodStripe.position.set(0, carDef.h + 0.31, 0);
+    carGroup.add(hoodStripe);
+
     var cabin = new THREE.Mesh(
       new THREE.BoxGeometry(carDef.w - 0.35, 0.58, carDef.cabinL),
       new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.18, metalness: 0.45 })
@@ -1223,36 +1303,36 @@ GAME_HTML = r"""
     var rearBumper = frontBumper.clone();
     rearBumper.position.z = -carDef.l / 2 - 0.04;
 
-    var hlL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), headLightMat);
+    var hlL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), headLightMat);
     hlL.position.set(-carDef.w * 0.32, carDef.h * 0.5 + 0.3, carDef.l / 2 + 0.02);
     var hlR = hlL.clone();
     hlR.position.x = carDef.w * 0.32;
 
-    var tlL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), tailLightMat);
+    var tlL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.08), tailLightMat);
     tlL.position.set(-carDef.w * 0.32, carDef.h * 0.5 + 0.3, -carDef.l / 2 - 0.02);
     var tlR = tlL.clone();
     tlR.position.x = carDef.w * 0.32;
 
     carGroup.add(frontBumper, rearBumper, hlL, hlR, tlL, tlR);
 
-    if (carDef.style === "super") {
-      var wingTop = new THREE.Mesh(new THREE.BoxGeometry(carDef.w + 0.1, 0.1, 0.42), bumperMat);
+    if (carDef.style === "super" || carDef.style === "sport") {
+      var wingTop = new THREE.Mesh(new THREE.BoxGeometry(carDef.w + 0.12, 0.1, 0.44), bumperMat);
       wingTop.position.set(0, carDef.h + 0.72, -carDef.l / 2 + 0.25);
       var strutL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, 0.18), bumperMat);
-      strutL.position.set(-0.55, carDef.h + 0.52, -carDef.l / 2 + 0.25);
+      strutL.position.set(-0.56, carDef.h + 0.52, -carDef.l / 2 + 0.25);
       var strutR = strutL.clone();
-      strutR.position.x = 0.55;
+      strutR.position.x = 0.56;
       carGroup.add(wingTop, strutL, strutR);
     }
 
-    var wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 14);
+    var wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 14);
     var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
-    var rimGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.3, 10);
+    var rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10);
     var rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.25 });
 
     var wx = carDef.w / 2 - 0.05;
-    var wz = carDef.l / 2 - 0.75;
-    [[-wx, 0.36, -wz], [wx, 0.36, -wz], [-wx, 0.36, wz], [wx, 0.36, wz]].forEach(function (pos) {
+    var wz = carDef.l / 2 - 0.78;
+    [[-wx, 0.38, -wz], [wx, 0.38, -wz], [-wx, 0.38, wz], [wx, 0.38, wz]].forEach(function (pos) {
       var w = new THREE.Mesh(wheelGeo, wheelMat);
       w.rotation.z = Math.PI / 2;
       w.position.set(pos[0], pos[1], pos[2]);
@@ -1267,21 +1347,28 @@ GAME_HTML = r"""
   var skinMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].skin, roughness: 0.5 });
   var hairMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].hair, roughness: 0.75 });
   var topMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].top, roughness: 0.6 });
+  var accentMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].accent, roughness: 0.45 });
   var bottomMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].bottom, roughness: 0.7 });
   var capMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].cap, roughness: 0.45 });
 
-  var torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.76, 0.38), topMat);
+  var torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.78, 0.4), topMat);
   torsoMesh.position.y = 1.12;
   torsoMesh.castShadow = true;
   playerGroup.add(torsoMesh);
 
-  var tieMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 0.42, 0.05),
-    new THREE.MeshBasicMaterial({ color: 0xef4444 })
-  );
-  tieMesh.position.set(0, 1.12, 0.2);
+  var beltMesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.42), accentMat);
+  beltMesh.position.set(0, 0.76, 0);
+  playerGroup.add(beltMesh);
+
+  var tieMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.44, 0.05), accentMat);
+  tieMesh.position.set(0, 1.12, 0.21);
   tieMesh.visible = false;
   playerGroup.add(tieMesh);
+
+  var pocketSquareMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.05), accentMat);
+  pocketSquareMesh.position.set(-0.2, 1.32, 0.21);
+  pocketSquareMesh.visible = false;
+  playerGroup.add(pocketSquareMesh);
 
   var headGroup = new THREE.Group();
   headGroup.position.set(0, 1.82, 0);
@@ -1330,11 +1417,12 @@ GAME_HTML = r"""
   headGroup.add(leftEyeW, rightEyeW, leftPupil, rightPupil, leftBrow, rightBrow, noseMesh, mouthMesh);
   playerGroup.add(headGroup);
 
-  var leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), skinMat);
-  leftArm.position.set(-0.46, 1.12, 0);
+  var leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), topMat);
+  leftArm.position.set(-0.47, 1.12, 0);
   leftArm.castShadow = true;
-  var rightArm = leftArm.clone();
-  rightArm.position.x = 0.46;
+  var rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), topMat);
+  rightArm.position.set(0.47, 1.12, 0);
+  rightArm.castShadow = true;
 
   var leftLegGroup = new THREE.Group();
   leftLegGroup.position.set(-0.18, 0.74, 0);
@@ -1393,7 +1481,7 @@ GAME_HTML = r"""
   var keys = {};
   var inCar = true;
   var activeModal = null;
-  var money = 250;
+  var money = 500;
   var distance = 0;
   var cashAcc = 0;
   var motorLevel = 1;
@@ -1401,18 +1489,18 @@ GAME_HTML = r"""
   var currentCarId = "hatch";
   var currentPaint = CAR_CATALOG[0].color;
 
-  var ownedOutfits = { calca: true, terno: false, praia: false, shorts: false };
+  var ownedOutfits = { calca: true, shorts: false, praia: false, terno: false };
   var currentOutfitId = "calca";
   var capEnabled = true;
 
   var carX = 0;
-  var carZ = 6;
+  var carZ = 8;
   var carY = 0;
   var carYaw = Math.PI;
   var carSpeed = 0;
 
   var playerX = 0;
-  var playerZ = 6;
+  var playerZ = 8;
   var playerYaw = Math.PI;
   var walkCycle = 0;
   var lastTime = 0;
@@ -1427,13 +1515,13 @@ GAME_HTML = r"""
   var totalSamples = sampledPoints.length;
 
   var bots = [
-    { name: "Bot Alpha", idxFloat: 0, speedSamplesPerSec: 7.4, mesh: bot1Mesh, offset: -1.4 },
-    { name: "Bot Beta", idxFloat: 0, speedSamplesPerSec: 6.8, mesh: bot2Mesh, offset: 1.4 }
+    { name: "Bot Alpha", idxFloat: 0, speedSamplesPerSec: 6.5, mesh: bot1Mesh, offset: -1.6 },
+    { name: "Bot Beta", idxFloat: 0, speedSamplesPerSec: 6.0, mesh: bot2Mesh, offset: 1.6 }
   ];
 
   var camYaw = 0;
   var camPitch = 0.34;
-  var camDist = 10.5;
+  var camDist = 11.5;
   var isDragging = false;
   var lastMouseX = 0;
   var lastMouseY = 0;
@@ -1461,10 +1549,12 @@ GAME_HTML = r"""
     skinMat.color.setHex(of.skin);
     hairMat.color.setHex(of.hair);
     topMat.color.setHex(of.top);
+    accentMat.color.setHex(of.accent);
     bottomMat.color.setHex(of.bottom);
     capMat.color.setHex(of.cap);
     capGroup.visible = capEnabled;
     tieMesh.visible = of.id === "terno";
+    pocketSquareMesh.visible = of.id === "terno";
     capLabel.textContent = capEnabled ? "Boné Ativado" : "Sem Boné";
     toggleCapBtn.textContent = capEnabled ? "Tirar Boné" : "Colocar Boné";
 
@@ -1478,7 +1568,7 @@ GAME_HTML = r"""
   }
 
   function getMotorCost() {
-    return 80 * motorLevel;
+    return 450 * motorLevel;
   }
 
   function getActivePos() {
@@ -1486,17 +1576,17 @@ GAME_HTML = r"""
   }
 
   function getRegionName(x, z) {
-    if (x >= 56 && x <= 74 && z >= -26 && z <= 20 && getCircuitHeightAt(x, z) > 0.35) {
+    if (x >= 120 && x <= 144 && z >= -42 && z <= 32 && getCircuitHeightAt(x, z) > 0.35) {
       return "Ponte do Circuito";
     }
     if (x >= WATER_MIN_X) return "Na Água";
-    if (x < -25) return "Floresta";
-    if (x > 34) return "Praia";
+    if (x < -45) return "Floresta";
+    if (x > 90) return "Praia";
     return "Cidade";
   }
 
   function nearCar() {
-    return Math.hypot(playerX - carX, playerZ - carZ) <= 3.8;
+    return Math.hypot(playerX - carX, playerZ - carZ) <= 4.0;
   }
 
   function isNearCarShop() {
@@ -1512,7 +1602,7 @@ GAME_HTML = r"""
   function isNearCircuit() {
     var p = getActivePos();
     for (var i = 0; i < sampledPoints.length; i += 4) {
-      if (Math.hypot(p.x - sampledPoints[i].x, p.z - sampledPoints[i].z) <= 13) {
+      if (Math.hypot(p.x - sampledPoints[i].x, p.z - sampledPoints[i].z) <= 15) {
         return true;
       }
     }
@@ -1564,7 +1654,7 @@ GAME_HTML = r"""
     countdownTimer = 3.0;
     countdownNum.textContent = "3";
     countdownBox.className = "countdown-box open";
-    playTone(440, "sine", 0.16, 0.14);
+    playTone(440, "sine", 0.16, 0.12);
     promptBanner.innerHTML = "<strong>PREPARE-SE:</strong> Contagem regressiva antes da largada...";
     updateHUD();
   }
@@ -1583,10 +1673,10 @@ GAME_HTML = r"""
     if (b2Score > playerScore) rank++;
 
     var lvl = getPlayerLevel();
-    var prize = rank === 1 ? Math.round(240 * lvl) : (rank === 2 ? Math.round(130 * lvl) : Math.round(70 * lvl));
+    var prize = rank === 1 ? Math.round(450 * lvl) : (rank === 2 ? Math.round(250 * lvl) : Math.round(130 * lvl));
     money += prize;
 
-    playTone(523.25, "triangle", 0.18, 0.14, 783.99);
+    playTone(523.25, "triangle", 0.18, 0.12, 783.99);
     resultPosEl.textContent = rank + "º LUGAR";
     resultPrizeEl.textContent = "+ " + formatBRL(prize);
     resultDetailEl.textContent =
@@ -1611,7 +1701,7 @@ GAME_HTML = r"""
     if (inCar) {
       inCar = false;
       carSpeed = 0;
-      var exitPos = { x: carX - 2.2, z: carZ };
+      var exitPos = { x: carX - 2.4, z: carZ };
       resolveSolidCollisions(exitPos, 0.65);
       playerX = exitPos.x;
       playerZ = exitPos.z;
@@ -1748,7 +1838,7 @@ GAME_HTML = r"""
     distEl.textContent = Math.floor(distance) + " m";
     regionEl.textContent = reg;
     modeMini.textContent = inCar ? "CARRO" : "A PÉ";
-    spdEl.textContent = inCar ? Math.round(Math.abs(carSpeed) * 4.2) + " km/h" : "7 km/h";
+    spdEl.textContent = inCar ? Math.round(Math.abs(carSpeed) * 4.2) + " km/h" : "8 km/h";
 
     if (countdownActive) {
       raceEl.textContent = "Largada...";
@@ -1786,7 +1876,7 @@ GAME_HTML = r"""
     if (countdownActive) {
       statusHint.textContent = "Aguarde a contagem regressiva de 3 segundos para acelerar!";
     } else if (raceActive) {
-      statusHint.textContent = "Bots ajustados ao seu carro! Complete a volta até o arco de chegada!";
+      statusHint.textContent = "Retas longas liberadas! Acelere até o arco de chegada!";
     } else if (nearT) {
       statusHint.textContent = "Você está no Circuito! Clique em Iniciar Corrida sob o arco.";
     } else if (nearC) {
@@ -1794,7 +1884,7 @@ GAME_HTML = r"""
     } else if (nearR) {
       statusHint.textContent = "Você está perto da Loja de Roupas! Clique no botão para abrir.";
     } else {
-      statusHint.textContent = "Região: " + reg + " • Vá até a pista, lojas ou entre na água a leste.";
+      statusHint.textContent = "Região: " + reg + " • Mapa gigante com retas longas e água a leste.";
     }
   }
 
@@ -1822,8 +1912,9 @@ GAME_HTML = r"""
       return { x: ((wx + HALF_W) / WORLD_SIZE) * mw, y: ((wz + HALF_W) / WORLD_SIZE) * mh };
     }
 
-    mctx.strokeStyle = "#f472b6";
-    mctx.lineWidth = 2.6;
+    // Pista destacada em vermelho no minimapa
+    mctx.strokeStyle = "#ef4444";
+    mctx.lineWidth = 3.2;
     mctx.beginPath();
     CIRCUIT_WAYPOINTS.forEach(function (wp, i) {
       var mp = toMap(wp.x, wp.z);
@@ -1856,7 +1947,7 @@ GAME_HTML = r"""
     }
 
     var cm = toMap(carX, carZ);
-    mctx.fillStyle = "#ef4444";
+    mctx.fillStyle = "#f97316";
     mctx.beginPath();
     mctx.arc(cm.x, cm.y, 4, 0, Math.PI * 2);
     mctx.fill();
@@ -1965,13 +2056,13 @@ GAME_HTML = r"""
       var shown = Math.ceil(countdownTimer);
       if (shown > 0) {
         countdownNum.textContent = String(shown);
-        if (shown !== prevShown) playTone(440, "sine", 0.14, 0.12);
+        if (shown !== prevShown) playTone(440, "sine", 0.14, 0.1);
       } else {
         countdownActive = false;
         countdownBox.className = "countdown-box";
         raceActive = true;
-        playTone(660, "triangle", 0.24, 0.16, 880);
-        promptBanner.innerHTML = "<strong>VAI!</strong> Acelere com as setas e cruze o arco de chegada!";
+        playTone(660, "triangle", 0.24, 0.14, 880);
+        promptBanner.innerHTML = "<strong>VAI!</strong> Acelere nas retas longas e cruze o arco de chegada!";
       }
       carGroup.position.set(carX, carY, carZ);
       carGroup.rotation.y = carYaw;
@@ -1987,17 +2078,21 @@ GAME_HTML = r"""
     var cur = getCurrentCar();
 
     if (inCar) {
-      var maxSpd = cur.baseSpeed + (motorLevel - 1) * 5;
-      var accel = 24 + (motorLevel - 1) * 4;
+      var maxSpd = cur.baseSpeed + (motorLevel - 1) * 7;
+      var accel = 28 + (motorLevel - 1) * 5;
 
       if (up) carSpeed = Math.min(maxSpd, carSpeed + accel * sec);
-      else if (down) carSpeed = Math.max(-10, carSpeed - accel * 1.15 * sec);
+      else if (down) carSpeed = Math.max(-12, carSpeed - accel * 1.15 * sec);
       else carSpeed *= Math.pow(0.35, sec);
 
       if (Math.abs(carSpeed) > 0.3) {
         var dirSign = carSpeed >= 0 ? 1 : -1;
-        if (left) carYaw += 2.1 * dirSign * sec;
-        if (right) carYaw -= 2.1 * dirSign * sec;
+        if (left) carYaw += 1.95 * dirSign * sec;
+        if (right) carYaw -= 1.95 * dirSign * sec;
+      }
+
+      if (Math.abs(carSpeed) > 1.2) {
+        playEngineTick(Math.abs(carSpeed));
       }
 
       var prevX = carX;
@@ -2006,10 +2101,10 @@ GAME_HTML = r"""
         x: carX + Math.sin(carYaw) * carSpeed * sec,
         z: carZ + Math.cos(carYaw) * carSpeed * sec
       };
-      nextCar.x = Math.max(-HALF_W + 4, Math.min(HALF_W - 3, nextCar.x));
-      nextCar.z = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, nextCar.z));
+      nextCar.x = Math.max(-HALF_W + 5, Math.min(HALF_W - 4, nextCar.x));
+      nextCar.z = Math.max(-HALF_W + 5, Math.min(HALF_W - 5, nextCar.z));
 
-      resolveSolidCollisions(nextCar, 1.55);
+      resolveSolidCollisions(nextCar, 1.6);
       carX = nextCar.x;
       carZ = nextCar.z;
       carY = getCircuitHeightAt(carX, carZ);
@@ -2020,7 +2115,7 @@ GAME_HTML = r"""
         carSpeed *= Math.pow(0.45, sec);
         if (!wasInWater || (Math.abs(carSpeed) > 1.5 && Math.random() < 0.35)) {
           spawnSplashes(carX, carZ, wasInWater ? 4 : 10);
-          if (!wasInWater) playTone(190, "sine", 0.16, 0.1, 95);
+          if (!wasInWater) playTone(190, "sine", 0.16, 0.08, 95);
         }
       }
       wasInWater = carWaterNow;
@@ -2029,9 +2124,9 @@ GAME_HTML = r"""
       if (moved > 0.02) {
         distance += moved;
         cashAcc += moved;
-        while (cashAcc >= 10) {
-          cashAcc -= 10;
-          money += 5 * motorLevel * cur.moneyMult;
+        while (cashAcc >= 12) {
+          cashAcc -= 12;
+          money += 12 * motorLevel * cur.moneyMult;
         }
       }
 
@@ -2045,13 +2140,12 @@ GAME_HTML = r"""
         }
         lastNearestIdx = nearestIdx;
 
-        // Velocidade dos 2 bots fica próxima ao ritmo/nível do carro do jogador
-        var playerPaceSamples = Math.max(5.5, (Math.abs(carSpeed) / Math.max(1, maxSpd)) * 12.5 + 3.2);
-        var levelAnchorSamples = 6.2 + getPlayerLevel() * 1.15;
+        var playerPaceSamples = Math.max(5.2, (Math.abs(carSpeed) / Math.max(1, maxSpd)) * 12.0 + 3.0);
+        var levelAnchorSamples = 5.8 + getPlayerLevel() * 1.1;
         var targetBotPace = playerPaceSamples * 0.65 + levelAnchorSamples * 0.35;
 
-        bots[0].speedSamplesPerSec += ((targetBotPace * 1.03) - bots[0].speedSamplesPerSec) * Math.min(1, sec * 3);
-        bots[1].speedSamplesPerSec += ((targetBotPace * 0.94) - bots[1].speedSamplesPerSec) * Math.min(1, sec * 3);
+        bots[0].speedSamplesPerSec += ((targetBotPace * 1.02) - bots[0].speedSamplesPerSec) * Math.min(1, sec * 3);
+        bots[1].speedSamplesPerSec += ((targetBotPace * 0.93) - bots[1].speedSamplesPerSec) * Math.min(1, sec * 3);
 
         bots.forEach(function (b) {
           b.idxFloat += b.speedSamplesPerSec * sec;
@@ -2084,13 +2178,13 @@ GAME_HTML = r"""
 
       var nextPlayer = { x: playerX, z: playerZ };
       var pWater = isInWater(playerX, playerZ, getCircuitHeightAt(playerX, playerZ));
-      var walkSpd = pWater ? 4.4 : 7.5;
+      var walkSpd = pWater ? 4.8 : 8.2;
 
       if (forwardInput !== 0) {
         nextPlayer.x += Math.sin(playerYaw) * forwardInput * walkSpd * sec;
         nextPlayer.z += Math.cos(playerYaw) * forwardInput * walkSpd * sec;
-        nextPlayer.x = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, nextPlayer.x));
-        nextPlayer.z = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, nextPlayer.z));
+        nextPlayer.x = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, nextPlayer.x));
+        nextPlayer.z = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, nextPlayer.z));
         resolveSolidCollisions(nextPlayer, 0.65);
 
         distance += Math.hypot(nextPlayer.x - playerX, nextPlayer.z - playerZ) * 0.5;
@@ -2108,7 +2202,7 @@ GAME_HTML = r"""
       var nowInWater = isInWater(playerX, playerZ, getCircuitHeightAt(playerX, playerZ));
       if (nowInWater && !wasInWater) {
         spawnSplashes(playerX, playerZ, 8);
-        playTone(220, "sine", 0.14, 0.09, 110);
+        playTone(220, "sine", 0.14, 0.08, 110);
       }
       wasInWater = nowInWater;
 
@@ -2130,11 +2224,11 @@ GAME_HTML = r"""
     for (var c = 0; c < coins.length; c++) {
       var coin = coins[c];
       coin.rotation.y += sec * 2.6;
-      if (Math.hypot(active.x - coin.position.x, active.z - coin.position.z) < 2.6) {
-        money += 20 * cur.moneyMult;
-        playTone(587.33, "sine", 0.14, 0.11, 880);
-        var nx = (Math.random() - 0.5) * 90;
-        var nz = (Math.random() - 0.5) * 90;
+      if (Math.hypot(active.x - coin.position.x, active.z - coin.position.z) < 2.8) {
+        money += 45 * cur.moneyMult;
+        playTone(587.33, "sine", 0.14, 0.1, 880);
+        var nx = (Math.random() - 0.5) * 210;
+        var nz = (Math.random() - 0.5) * 210;
         coin.position.set(nx, getCircuitHeightAt(nx, nz) + 0.75, nz);
       }
     }
@@ -2143,9 +2237,9 @@ GAME_HTML = r"""
     var focusY = inCar ? carY : (wasInWater ? -0.18 : getCircuitHeightAt(playerX, playerZ));
     var focusZ = inCar ? carZ : playerZ;
     var targetYaw = inCar ? (carYaw + camYaw) : (playerYaw + camYaw);
-    var distNow = inCar ? camDist : 6.8;
+    var distNow = inCar ? camDist : 7.2;
     var horizDist = Math.cos(camPitch) * distNow;
-    var vertDist = focusY + Math.sin(camPitch) * distNow + (inCar ? 1.2 : 1.5);
+    var vertDist = focusY + Math.sin(camPitch) * distNow + (inCar ? 1.3 : 1.5);
 
     var desiredX = focusX - Math.sin(targetYaw) * horizDist;
     var desiredZ = focusZ - Math.cos(targetYaw) * horizDist;
@@ -2153,7 +2247,7 @@ GAME_HTML = r"""
     camera.position.x += (desiredX - camera.position.x) * Math.min(1, sec * 10);
     camera.position.y += (Math.max(1.2, vertDist) - camera.position.y) * Math.min(1, sec * 10);
     camera.position.z += (desiredZ - camera.position.z) * Math.min(1, sec * 10);
-    camera.lookAt(focusX, focusY + (inCar ? 1.15 : 1.45), focusZ);
+    camera.lookAt(focusX, focusY + (inCar ? 1.2 : 1.45), focusZ);
 
     updateHUD();
     drawMinimap();

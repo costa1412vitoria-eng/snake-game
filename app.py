@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Cidade 3D • Carros & Tuning",
-    page_icon="🏙️",
+    page_title="Mundo 3D • Cidade, Floresta e Praia",
+    page_icon="🗺️",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Cidade 3D • Carros & Tuning</title>
+<title>Mundo 3D • Cidade, Floresta e Praia</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -43,7 +43,7 @@ GAME_HTML = r"""
   }
   .shell {
     width: 100%;
-    max-width: 840px;
+    max-width: 860px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -62,47 +62,83 @@ GAME_HTML = r"""
   .val { font-size: 1.05rem; font-weight: 700; }
   .money { color: #3fb950; }
   .dist { color: #58a6ff; }
-  .mode { color: #ffd43b; }
+  .region { color: #ffd43b; }
   .spd { color: #a5d6ff; }
 
   .stage-box {
     position: relative;
     width: 100%;
-    height: 440px;
+    height: 460px;
     border-radius: 12px;
     overflow: hidden;
     border: 2px solid #30363d;
-    background: #1e293b;
+    background: #182638;
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     outline: none;
   }
-  canvas { display: block; width: 100%; height: 100%; }
+  canvas.main-view { display: block; width: 100%; height: 100%; }
 
-  .shop-badge {
+  /* Minimapa no canto superior direito */
+  .minimap-card {
     position: absolute;
     top: 10px;
-    left: 12px;
-    background: rgba(15, 23, 42, 0.82);
+    right: 10px;
+    background: rgba(13, 17, 23, 0.88);
     border: 1px solid #38bdf8;
-    color: #e0f2fe;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    pointer-events: none;
+    border-radius: 10px;
+    padding: 6px;
+    z-index: 6;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+  .minimap-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #bae6fd;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  canvas.minimap-canvas {
+    display: block;
+    width: 152px;
+    height: 152px;
+    border-radius: 6px;
+    background: #0f172a;
+  }
+  .minimap-legend {
+    margin-top: 4px;
+    font-size: 0.66rem;
+    color: #94a3b8;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
   }
 
-  /* Painel da Loja de Carros */
+  .prompt-banner {
+    position: absolute;
+    left: 12px;
+    bottom: 10px;
+    background: rgba(13, 17, 23, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    color: #e2e8f0;
+    z-index: 6;
+  }
+
+  /* Overlay da Loja de Carros */
   .shop-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(9, 13, 22, 0.88);
+    background: rgba(9, 13, 22, 0.9);
     backdrop-filter: blur(5px);
     display: none;
     flex-direction: column;
     justify-content: space-between;
     padding: 16px;
-    z-index: 10;
+    z-index: 12;
   }
   .shop-overlay.open { display: flex; }
   .shop-header {
@@ -112,7 +148,7 @@ GAME_HTML = r"""
     border-bottom: 1px solid #30363d;
     padding-bottom: 8px;
   }
-  .shop-header h3 { margin: 0; font-size: 1.2rem; color: #38bdf8; }
+  .shop-header h3 { margin: 0; font-size: 1.18rem; color: #38bdf8; }
   .shop-grid {
     display: grid;
     grid-template-columns: 1.2fr 1fr;
@@ -129,7 +165,7 @@ GAME_HTML = r"""
     flex-direction: column;
     gap: 8px;
   }
-  .shop-card h4 { margin: 0; font-size: 0.95rem; color: #f0f6fc; }
+  .shop-card h4 { margin: 0; font-size: 0.94rem; }
   .car-item {
     display: flex;
     justify-content: space-between;
@@ -141,16 +177,15 @@ GAME_HTML = r"""
     gap: 8px;
   }
   .car-info { display: flex; flex-direction: column; gap: 2px; }
-  .car-name { font-weight: 700; font-size: 0.88rem; }
-  .car-stats { font-size: 0.74rem; color: #8b949e; }
+  .car-name { font-weight: 700; font-size: 0.86rem; }
+  .car-stats { font-size: 0.73rem; color: #8b949e; }
   .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .swatch {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
     border: 2px solid #fff;
     cursor: pointer;
-    transition: transform 0.1s ease;
   }
   .swatch:hover { transform: scale(1.12); }
 
@@ -165,7 +200,7 @@ GAME_HTML = r"""
     padding: 9px 14px;
     flex-wrap: wrap;
   }
-  .hint { font-size: 0.82rem; color: #8b949e; }
+  .hint { font-size: 0.8rem; color: #8b949e; }
   .btn {
     border: none;
     border-radius: 8px;
@@ -185,7 +220,7 @@ GAME_HTML = r"""
   @media (max-width: 680px) {
     .hud { grid-template-columns: repeat(2, 1fr); }
     .shop-grid { grid-template-columns: 1fr; }
-    .stage-box { height: 360px; }
+    .stage-box { height: 390px; }
   }
 </style>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -195,15 +230,15 @@ GAME_HTML = r"""
   <div class="hud">
     <div class="stat">
       <span class="label">Dinheiro</span>
-      <span id="moneyEl" class="val money">R$ 0</span>
+      <span id="moneyEl" class="val money">R$ 150</span>
     </div>
     <div class="stat">
       <span class="label">Distância</span>
       <span id="distEl" class="val dist">0 m</span>
     </div>
     <div class="stat">
-      <span class="label">Modo / Carro</span>
-      <span id="modeEl" class="val mode">Hatch Urbano</span>
+      <span class="label">Região Atual</span>
+      <span id="regionEl" class="val region">Cidade</span>
     </div>
     <div class="stat">
       <span class="label">Velocidade</span>
@@ -212,7 +247,22 @@ GAME_HTML = r"""
   </div>
 
   <div class="stage-box" id="stage" tabindex="0">
-    <div class="shop-badge">🏪 Loja de Carros & Tuning na calçada direita</div>
+    <div class="minimap-card">
+      <div class="minimap-title">
+        <span>MAPA</span>
+        <span id="modeMini" style="color:#ffd43b;">CARRO</span>
+      </div>
+      <canvas id="minimapCanvas" class="minimap-canvas" width="152" height="152"></canvas>
+      <div class="minimap-legend">
+        <span>🏪 Loja</span>
+        <span>🌲 Mata</span>
+        <span>🏖️ Praia</span>
+      </div>
+    </div>
+
+    <div id="promptBanner" class="prompt-banner">
+      <strong>WASD / Setas:</strong> mover • <strong>E:</strong> sair/entrar no carro • <strong>L:</strong> Loja de Carros
+    </div>
 
     <div id="shopOverlay" class="shop-overlay">
       <div class="shop-header">
@@ -229,27 +279,25 @@ GAME_HTML = r"""
           <div class="car-item">
             <div class="car-info">
               <span class="car-name" id="motorLabel">Motor Nv. 1</span>
-              <span class="car-stats">+Velocidade e +Dinheiro por km</span>
+              <span class="car-stats">+Velocidade e +Dinheiro por distância</span>
             </div>
             <button id="buyMotorBtn" class="btn btn-green" type="button">R$ 80</button>
           </div>
-          <div style="margin-top:4px;">
-            <div class="car-stats" style="margin-bottom:6px;">🎨 Pintura (grátis para seu carro):</div>
+          <div>
+            <div class="car-stats" style="margin-bottom:6px;">🎨 Pintura do veículo:</div>
             <div class="color-row" id="colorSwatches"></div>
           </div>
         </div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.84rem; color:#8b949e;">
-        <span>Seu saldo: <strong id="shopMoney" style="color:#3fb950;">R$ 0</strong></span>
-        <span>Dirija ou ande a pé até a avenida para ganhar mais!</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:#8b949e;">
+        <span>Saldo: <strong id="shopMoney" style="color:#3fb950;">R$ 150</strong></span>
+        <span>A Loja fica fixa na Cidade — use o minimapa para voltar fácil!</span>
       </div>
     </div>
   </div>
 
   <div class="bar">
-    <div class="hint">
-      <strong>WASD / Setas:</strong> mover • <strong>E:</strong> sair / entrar no carro • <strong>L:</strong> abrir loja
-    </div>
+    <div class="hint" id="statusHint">Dirija livremente pela Cidade, Floresta e Praia e ganhe dinheiro.</div>
     <div style="display:flex; gap:8px;">
       <button id="toggleBtn" class="btn" type="button">Sair do Carro (E)</button>
       <button id="openShopBtn" class="btn btn-amber" type="button">Loja & Tuning (L)</button>
@@ -259,11 +307,38 @@ GAME_HTML = r"""
 
 <script>
 (function () {
+  var WORLD_SIZE = 160; // de -80 a +80 em X e Z
+  var HALF_W = WORLD_SIZE / 2;
+
+  // Posição fixa da Loja de Carros na Cidade (X = 14, Z = -12)
+  var SHOP_POS = { x: 14, z: -12 };
+
+  var CAR_CATALOG = [
+    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 22, moneyMult: 1, w: 1.9, h: 0.72, l: 3.7, cabinL: 1.9, color: 0xe63946 },
+    { id: "sport", name: "Esportivo GT", price: 320, baseSpeed: 31, moneyMult: 2, w: 2.05, h: 0.58, l: 4.2, cabinL: 1.8, color: 0x0ea5e9 },
+    { id: "super", name: "Supercarro V12", price: 750, baseSpeed: 40, moneyMult: 3, w: 2.15, h: 0.5, l: 4.5, cabinL: 1.6, color: 0xfacc15 }
+  ];
+
+  var PAINTS = [
+    { name: "Vermelho", hex: 0xe63946, css: "#e63946" },
+    { name: "Azul", hex: 0x0ea5e9, css: "#0ea5e9" },
+    { name: "Amarelo", hex: 0xfacc15, css: "#facc15" },
+    { name: "Verde", hex: 0x22c55e, css: "#22c55e" },
+    { name: "Roxo", hex: 0xa855f7, css: "#a855f7" },
+    { name: "Branco", hex: 0xf8fafc, css: "#f8fafc" }
+  ];
+
   var stage = document.getElementById("stage");
+  var minimapCanvas = document.getElementById("minimapCanvas");
+  var mctx = minimapCanvas.getContext("2d");
+
   var moneyEl = document.getElementById("moneyEl");
   var distEl = document.getElementById("distEl");
-  var modeEl = document.getElementById("modeEl");
+  var regionEl = document.getElementById("regionEl");
   var spdEl = document.getElementById("spdEl");
+  var modeMini = document.getElementById("modeMini");
+  var promptBanner = document.getElementById("promptBanner");
+  var statusHint = document.getElementById("statusHint");
   var toggleBtn = document.getElementById("toggleBtn");
   var openShopBtn = document.getElementById("openShopBtn");
   var closeShopBtn = document.getElementById("closeShopBtn");
@@ -274,30 +349,14 @@ GAME_HTML = r"""
   var motorLabel = document.getElementById("motorLabel");
   var shopMoney = document.getElementById("shopMoney");
 
-  // Catálogo de carros
-  var CAR_CATALOG = [
-    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 24, moneyMult: 1, w: 1.95, h: 0.72, l: 3.8, cabinL: 1.95, color: 0xe63946 },
-    { id: "sport", name: "Esportivo GT", price: 320, baseSpeed: 33, moneyMult: 2, w: 2.1, h: 0.58, l: 4.3, cabinL: 1.85, color: 0x0ea5e9 },
-    { id: "super", name: "Supercarro V12", price: 750, baseSpeed: 42, moneyMult: 3, w: 2.2, h: 0.5, l: 4.6, cabinL: 1.65, color: 0xfacc15 }
-  ];
-  var PAINTS = [
-    { name: "Vermelho", hex: 0xe63946, css: "#e63946" },
-    { name: "Azul", hex: 0x0ea5e9, css: "#0ea5e9" },
-    { name: "Amarelo", hex: 0xfacc15, css: "#facc15" },
-    { name: "Verde", hex: 0x22c55e, css: "#22c55e" },
-    { name: "Roxo", hex: 0xa855f7, css: "#a855f7" },
-    { name: "Branco", hex: 0xf8fafc, css: "#f8fafc" }
-  ];
-
-  // Cena 3D: fim de tarde bonito na cidade
+  // Cena 3D
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1f3a5f);
-  scene.fog = new THREE.Fog(0x284366, 36, 130);
+  scene.background = new THREE.Color(0x69b5e8);
+  scene.fog = new THREE.Fog(0x7cc4f0, 55, 165);
 
-  var width = stage.clientWidth || 820;
-  var height = stage.clientHeight || 440;
-  var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 200);
-  camera.position.set(0, 6.2, 11.5);
+  var width = stage.clientWidth || 840;
+  var height = stage.clientHeight || 460;
+  var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 260);
 
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(width, height);
@@ -306,168 +365,206 @@ GAME_HTML = r"""
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage.appendChild(renderer.domElement);
 
-  // Iluminação urbana suave
-  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85));
-  var sun = new THREE.DirectionalLight(0xffe8c2, 1.0);
-  sun.position.set(22, 36, 18);
+  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x2d4a32, 0.85));
+  var sun = new THREE.DirectionalLight(0xfff5d6, 1.0);
+  sun.position.set(35, 55, 28);
   sun.castShadow = true;
   sun.shadow.mapSize.width = 1024;
   sun.shadow.mapSize.height = 1024;
   scene.add(sun);
 
-  // Solo urbano e calçadas
+  // Terreno base: gramado verde
   var ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 260),
-    new THREE.MeshStandardMaterial({ color: 0x273244, roughness: 0.92 })
+    new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
+    new THREE.MeshStandardMaterial({ color: 0x3f8c3e, roughness: 0.92 })
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.06;
+  ground.position.y = -0.05;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  var roadW = 11.0;
-  var road = new THREE.Mesh(
-    new THREE.PlaneGeometry(roadW, 260),
-    new THREE.MeshStandardMaterial({ color: 0x1f242d, roughness: 0.88 })
+  // Região da Cidade (centro-norte: X de -28 a +28, Z de -45 a +15)
+  var cityPlaza = new THREE.Mesh(
+    new THREE.PlaneGeometry(56, 60),
+    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 })
   );
-  road.rotation.x = -Math.PI / 2;
-  road.position.y = 0.01;
-  road.receiveShadow = true;
-  scene.add(road);
+  cityPlaza.rotation.x = -Math.PI / 2;
+  cityPlaza.position.set(0, 0.01, -15);
+  cityPlaza.receiveShadow = true;
+  scene.add(cityPlaza);
 
-  var sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
-  var swLeft = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.16, 260), sidewalkMat);
-  swLeft.position.set(-roadW / 2 - 2.75, 0.05, 0);
-  swLeft.receiveShadow = true;
-  scene.add(swLeft);
+  // Avenida principal norte-sul e transversal
+  var roadMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.85 });
+  var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 140), roadMat);
+  mainRoadNS.rotation.x = -Math.PI / 2;
+  mainRoadNS.position.set(0, 0.02, 0);
+  mainRoadNS.receiveShadow = true;
+  scene.add(mainRoadNS);
 
-  var swRight = swLeft.clone();
-  swRight.position.x = roadW / 2 + 2.75;
-  scene.add(swRight);
+  var mainRoadEW = new THREE.Mesh(new THREE.PlaneGeometry(130, 9), roadMat);
+  mainRoadEW.rotation.x = -Math.PI / 2;
+  mainRoadEW.position.set(10, 0.02, -12);
+  mainRoadEW.receiveShadow = true;
+  scene.add(mainRoadEW);
 
-  // Faixas amarelas tracejadas da avenida
-  var dashes = [];
-  var dashGeo = new THREE.PlaneGeometry(0.24, 3.2);
-  var dashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-  for (var i = 0; i < 24; i++) {
-    var d = new THREE.Mesh(dashGeo, dashMat);
-    d.rotation.x = -Math.PI / 2;
-    d.position.set(0, 0.025, -100 + i * 7.5);
-    scene.add(d);
-    dashes.push(d);
-  }
+  // Região da Praia (leste / direita: X de +32 a +80)
+  var sand = new THREE.Mesh(
+    new THREE.PlaneGeometry(48, WORLD_SIZE),
+    new THREE.MeshStandardMaterial({ color: 0xf3d59b, roughness: 0.9 })
+  );
+  sand.rotation.x = -Math.PI / 2;
+  sand.position.set(56, 0.0, 0);
+  sand.receiveShadow = true;
+  scene.add(sand);
 
-  // Textura de janelas iluminadas para os prédios
-  function makeBuildingTexture(baseHex) {
+  var ocean = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, WORLD_SIZE),
+    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.25 })
+  );
+  ocean.rotation.x = -Math.PI / 2;
+  ocean.position.set(68, 0.03, 0);
+  scene.add(ocean);
+
+  // Textura de prédios
+  function makeBuildingTex(baseColor) {
     var c = document.createElement("canvas");
     c.width = 128;
     c.height = 256;
     var g = c.getContext("2d");
-    g.fillStyle = baseHex;
+    g.fillStyle = baseColor;
     g.fillRect(0, 0, 128, 256);
-    for (var y = 14; y < 242; y += 26) {
+    for (var y = 16; y < 240; y += 28) {
       for (var x = 14; x < 114; x += 28) {
-        g.fillStyle = Math.random() > 0.28 ? "#fef08a" : "#334155";
+        g.fillStyle = Math.random() > 0.35 ? "#fef08a" : "#1e293b";
         g.fillRect(x, y, 16, 16);
       }
     }
     return new THREE.CanvasTexture(c);
   }
 
-  // Prédios e postes da cidade
-  var cityProps = [];
-  var bColors = ["#334155", "#475569", "#1e3a5f", "#3b2f5c", "#2d4a4e", "#4b3832"];
-  for (var b = 0; b < 24; b++) {
-    var side = b % 2 === 0 ? -1 : 1;
-    var h = 9 + Math.random() * 14;
-    var bw = 6 + Math.random() * 3.5;
-    var bd = 7 + Math.random() * 3.5;
-    var tex = makeBuildingTexture(bColors[Math.floor(Math.random() * bColors.length)]);
-    var bldg = new THREE.Mesh(
-      new THREE.BoxGeometry(bw, h, bd),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 })
+  // Prédios da cidade (evitando a área da Loja de Carros)
+  var bColors = ["#334155", "#475569", "#2c4c6e", "#4a3b5c"];
+  var buildingCoords = [
+    [-16, -28, 8, 12, 8], [-16, -4, 7, 9, 7], [-16, 12, 8, 10, 7],
+    [14, -30, 8, 11, 7], [24, -26, 7, 14, 7], [24, 6, 8, 9, 7]
+  ];
+  buildingCoords.forEach(function (bc, idx) {
+    var h = bc[3];
+    var mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(bc[2], h, bc[4]),
+      new THREE.MeshStandardMaterial({ map: makeBuildingTex(bColors[idx % bColors.length]), roughness: 0.7 })
     );
-    var bx = side * (roadW / 2 + 10.5 + Math.random() * 3);
-    var bz = -115 + (b * 10);
-    // Evita colocar prédio em cima da Loja de Carros
-    if (side === 1 && Math.abs(bz + 4) < 12) bz -= 18;
-    bldg.position.set(bx, h / 2, bz);
-    bldg.castShadow = true;
-    scene.add(bldg);
-    cityProps.push(bldg);
-  }
+    mesh.position.set(bc[0], h / 2, bc[1]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  });
 
-  // Postes de iluminação na calçada
-  var poleMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
-  var lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
-  for (var p = 0; p < 16; p++) {
-    var pSide = p % 2 === 0 ? -1 : 1;
-    var pg = new THREE.Group();
-    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.4, 8), poleMat);
-    pole.position.y = 2.2;
-    pg.add(pole);
-    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), lampMat);
-    bulb.position.y = 4.45;
-    pg.add(bulb);
-    pg.position.set(pSide * (roadW / 2 + 1.0), 0.1, -96 + p * 12);
-    scene.add(pg);
-    cityProps.push(pg);
-  }
-
-  // Loja de Carros fixa na calçada direita
+  // Loja de Carros FIXA e mais bonita (com base, fachada de vidro, faixa azul/dourada e letreiro)
   var shopGroup = new THREE.Group();
-  var showroom = new THREE.Mesh(
-    new THREE.BoxGeometry(7.2, 4.0, 9.5),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
+  var pad = new THREE.Mesh(
+    new THREE.BoxGeometry(13.5, 0.22, 12.5),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 })
   );
-  showroom.position.y = 2.0;
-  showroom.castShadow = true;
-  shopGroup.add(showroom);
+  pad.position.y = 0.11;
+  pad.receiveShadow = true;
+  shopGroup.add(pad);
 
-  var glassFront = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.1, 2.8),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  var mainHall = new THREE.Mesh(
+    new THREE.BoxGeometry(9.6, 3.8, 8.2),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.15 })
   );
-  glassFront.rotation.y = Math.PI / 2;
-  glassFront.position.set(-3.62, 1.5, 0);
-  shopGroup.add(glassFront);
+  mainHall.position.set(0, 2.0, -0.5);
+  mainHall.castShadow = true;
+  mainHall.receiveShadow = true;
+  shopGroup.add(mainHall);
 
-  // Letreiro da Loja de Carros
+  // Faixa decorativa no topo da loja
+  var trim = new THREE.Mesh(
+    new THREE.BoxGeometry(9.8, 0.45, 8.4),
+    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 })
+  );
+  trim.position.set(0, 3.95, -0.5);
+  shopGroup.add(trim);
+
+  // Vitrine iluminada na frente da loja (+Z)
+  var glass = new THREE.Mesh(
+    new THREE.BoxGeometry(7.6, 2.2, 0.25),
+    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0c4a6e, roughness: 0.15, metalness: 0.4 })
+  );
+  glass.position.set(0, 1.45, 3.62);
+  shopGroup.add(glass);
+
+  // Letreiro LOJA DE CARROS
   var signCanvas = document.createElement("canvas");
-  signCanvas.width = 256;
-  signCanvas.height = 64;
+  signCanvas.width = 512;
+  signCanvas.height = 96;
   var sg = signCanvas.getContext("2d");
-  sg.fillStyle = "#0284c7";
-  sg.fillRect(0, 0, 256, 64);
-  sg.fillStyle = "#ffffff";
-  sg.font = "bold 24px sans-serif";
+  sg.fillStyle = "#0f172a";
+  sg.fillRect(0, 0, 512, 96);
+  sg.strokeStyle = "#facc15";
+  sg.lineWidth = 6;
+  sg.strokeRect(4, 4, 504, 88);
+  sg.fillStyle = "#f8fafc";
+  sg.font = "bold 36px sans-serif";
   sg.textAlign = "center";
   sg.textBaseline = "middle";
-  sg.fillText("LOJA DE CARROS", 128, 33);
-  var signMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.8, 1.4),
+  sg.fillText("LOJA DE CARROS & TUNING", 256, 50);
+
+  var signBoard = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.6, 1.55),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(signCanvas) })
   );
-  signMesh.rotation.y = -Math.PI / 2;
-  signMesh.position.set(-3.66, 3.4, 0);
-  shopGroup.add(signMesh);
+  signBoard.position.set(0, 4.95, 3.65);
+  shopGroup.add(signBoard);
 
-  shopGroup.position.set(roadW / 2 + 6.2, 0.1, -6);
+  shopGroup.position.set(SHOP_POS.x, 0, SHOP_POS.z);
   scene.add(shopGroup);
 
-  // Moedas douradas na avenida
+  // Floresta (região oeste / esquerda: X < -26)
+  var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+  var crownMatA = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85 });
+  var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
+
+  var treeSpots = [
+    [-34, -45], [-44, -36], [-56, -48], [-32, -22], [-48, -18], [-62, -26],
+    [-36, 4], [-50, 8], [-64, -2], [-34, 24], [-48, 28], [-60, 22],
+    [-38, 44], [-54, 46], [-26, -42], [-28, 38]
+  ];
+  treeSpots.forEach(function (spot, idx) {
+    var tg = new THREE.Group();
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.8, 8), trunkMat);
+    trunk.position.y = 0.9;
+    trunk.castShadow = true;
+    tg.add(trunk);
+
+    var crown = new THREE.Mesh(new THREE.ConeGeometry(1.85, 3.8, 8), idx % 2 === 0 ? crownMatA : crownMatB);
+    crown.position.y = 3.4;
+    crown.castShadow = true;
+    tg.add(crown);
+
+    tg.position.set(spot[0], 0, spot[1]);
+    scene.add(tg);
+  });
+
+  // Moedas espalhadas pelas regiões
   var coins = [];
   var coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16);
-  var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.6, roughness: 0.2 });
-  for (var ci = 0; ci < 8; ci++) {
-    var cMesh = new THREE.Mesh(coinGeo, coinMat);
-    cMesh.rotation.z = Math.PI / 2;
-    cMesh.position.set((Math.random() - 0.5) * (roadW - 2.6), 0.75, -18 - ci * 16);
-    scene.add(cMesh);
-    coins.push(cMesh);
-  }
+  var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
+  var coinSpots = [
+    [0, -24], [0, 8], [18, -12], [-8, -12],
+    [-42, -10], [-52, 16], [-38, 32],
+    [44, -24], [46, 6], [42, 28], [48, -42]
+  ];
+  coinSpots.forEach(function (cs) {
+    var cm = new THREE.Mesh(coinGeo, coinMat);
+    cm.rotation.z = Math.PI / 2;
+    cm.position.set(cs[0], 0.75, cs[1]);
+    scene.add(cm);
+    coins.push(cm);
+  });
 
-  // Grupo do carro do jogador (reconstruído ao trocar de modelo/cor)
+  // Carro 3D
   var carGroup = new THREE.Group();
   var carBodyMat = new THREE.MeshStandardMaterial({ color: CAR_CATALOG[0].color, roughness: 0.3, metalness: 0.35 });
   scene.add(carGroup);
@@ -500,7 +597,7 @@ GAME_HTML = r"""
     });
   }
 
-  // Personagem 3D (quando sai do carro)
+  // Personagem 3D (quando fora do carro)
   var playerGroup = new THREE.Group();
   var torso = new THREE.Mesh(
     new THREE.CylinderGeometry(0.28, 0.32, 0.85, 14),
@@ -509,6 +606,7 @@ GAME_HTML = r"""
   torso.position.y = 0.68;
   torso.castShadow = true;
   playerGroup.add(torso);
+
   var pHead = new THREE.Mesh(
     new THREE.SphereGeometry(0.28, 16, 16),
     new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 })
@@ -523,18 +621,23 @@ GAME_HTML = r"""
   var keys = {};
   var inCar = true;
   var shopOpen = false;
-  var money = 120;
+  var money = 150;
   var distance = 0;
-  var distCashAcc = 0;
+  var cashAcc = 0;
   var motorLevel = 1;
   var ownedCars = { hatch: true, sport: false, super: false };
   var currentCarId = "hatch";
   var currentPaint = CAR_CATALOG[0].color;
 
+  // Posição e orientação no mundo aberto (0, 0 é o centro da cidade; -Z é frente inicial)
   var carX = 0;
+  var carZ = 4;
+  var carYaw = 0;
   var carSpeed = 0;
+
   var playerX = 0;
-  var playerZ = 0;
+  var playerZ = 4;
+  var playerYaw = 0;
   var lastTime = 0;
 
   function getCurrentCar() {
@@ -552,8 +655,23 @@ GAME_HTML = r"""
     return 80 * motorLevel;
   }
 
+  function getActivePos() {
+    return inCar ? { x: carX, z: carZ } : { x: playerX, z: playerZ };
+  }
+
+  function getRegionName(x) {
+    if (x < -25) return "Floresta";
+    if (x > 34) return "Praia";
+    return "Cidade";
+  }
+
   function nearCar() {
-    return Math.hypot(playerX - carX, playerZ) <= 3.8;
+    return Math.hypot(playerX - carX, playerZ - carZ) <= 3.8;
+  }
+
+  function nearShop() {
+    var p = getActivePos();
+    return Math.hypot(p.x - SHOP_POS.x, p.z - (SHOP_POS.z + 4.5)) <= 7.5;
   }
 
   function toggleVehicle() {
@@ -561,8 +679,8 @@ GAME_HTML = r"""
     if (inCar) {
       inCar = false;
       carSpeed = 0;
-      playerX = carX - 2.1;
-      playerZ = 0;
+      playerX = carX - Math.cos(carYaw) * 2.2;
+      playerZ = carZ + Math.sin(carYaw) * 2.2;
       playerGroup.visible = true;
       playerGroup.position.set(playerX, 0, playerZ);
     } else if (nearCar()) {
@@ -582,17 +700,17 @@ GAME_HTML = r"""
     carsListEl.innerHTML = "";
     CAR_CATALOG.forEach(function (car) {
       var owned = !!ownedCars[car.id];
-      var isEquipped = currentCarId === car.id;
+      var equipped = currentCarId === car.id;
       var row = document.createElement("div");
       row.className = "car-item";
       row.innerHTML =
         '<div class="car-info">' +
           '<span class="car-name">' + car.name + '</span>' +
-          '<span class="car-stats">Vel. base ' + car.baseSpeed + ' • Ganho ' + car.moneyMult + 'x</span>' +
+          '<span class="car-stats">Vel. ' + car.baseSpeed + ' • Ganho ' + car.moneyMult + 'x</span>' +
         '</div>' +
-        '<button class="btn ' + (owned ? (isEquipped ? '' : 'btn-green') : 'btn-amber') + '" type="button" ' +
-          (isEquipped ? 'disabled' : (!owned && money < car.price ? 'disabled' : '')) + '>' +
-          (isEquipped ? 'Em uso' : (owned ? 'Equipar' : formatBRL(car.price))) +
+        '<button class="btn ' + (owned ? (equipped ? '' : 'btn-green') : 'btn-amber') + '" type="button" ' +
+          (equipped ? 'disabled' : (!owned && money < car.price ? 'disabled' : '')) + '>' +
+          (equipped ? 'Em uso' : (owned ? 'Equipar' : formatBRL(car.price))) +
         '</button>';
       row.querySelector("button").addEventListener("click", function () {
         if (owned) {
@@ -637,19 +755,88 @@ GAME_HTML = r"""
   }
 
   function updateHUD() {
-    var cur = getCurrentCar();
+    var pos = getActivePos();
+    var reg = getRegionName(pos.x);
     moneyEl.textContent = formatBRL(money);
     distEl.textContent = Math.floor(distance) + " m";
-    modeEl.textContent = inCar ? cur.name : "A Pé";
-    spdEl.textContent = inCar ? Math.round(Math.abs(carSpeed) * 4.5) + " km/h" : "0 km/h";
+    regionEl.textContent = reg;
+    modeMini.textContent = inCar ? "CARRO" : "A PÉ";
+    spdEl.textContent = inCar ? Math.round(Math.abs(carSpeed) * 4.2) + " km/h" : "7 km/h";
 
     if (inCar) {
       toggleBtn.disabled = false;
       toggleBtn.textContent = "Sair do Carro (E)";
     } else {
       toggleBtn.disabled = !nearCar();
-      toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Chegue perto do Carro";
+      toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Perto do Carro para entrar";
     }
+
+    if (nearShop()) {
+      statusHint.textContent = "Você está perto da Loja de Carros! Aperte L ou clique em Loja & Tuning.";
+    } else {
+      statusHint.textContent = "Região: " + reg + " • Use o minimapa no canto para se localizar entre Cidade, Floresta e Praia.";
+    }
+  }
+
+  function drawMinimap() {
+    var mw = minimapCanvas.width;
+    var mh = minimapCanvas.height;
+    mctx.clearRect(0, 0, mw, mh);
+
+    // Fundo floresta / grama
+    mctx.fillStyle = "#2b6e34";
+    mctx.fillRect(0, 0, mw, mh);
+
+    // Floresta (oeste)
+    mctx.fillStyle = "#1b5e20";
+    mctx.fillRect(0, 0, mw * 0.34, mh);
+
+    // Praia (areia + mar no leste)
+    mctx.fillStyle = "#e6c280";
+    mctx.fillRect(mw * 0.7, 0, mw * 0.16, mh);
+    mctx.fillStyle = "#0284c7";
+    mctx.fillRect(mw * 0.86, 0, mw * 0.14, mh);
+
+    // Área da Cidade (centro)
+    mctx.fillStyle = "#475569";
+    mctx.fillRect(mw * 0.34, mh * 0.28, mw * 0.36, mh * 0.38);
+
+    // Ruas principais
+    mctx.fillStyle = "#1e293b";
+    mctx.fillRect(mw * 0.47, 0, mw * 0.06, mh);
+    mctx.fillRect(mw * 0.15, mh * 0.42, mw * 0.72, mh * 0.06);
+
+    function toMap(wx, wz) {
+      return {
+        x: ((wx + HALF_W) / WORLD_SIZE) * mw,
+        y: ((wz + HALF_W) / WORLD_SIZE) * mh
+      };
+    }
+
+    // Loja de Carros fixa no minimapa
+    var sm = toMap(SHOP_POS.x, SHOP_POS.z);
+    mctx.fillStyle = "#facc15";
+    mctx.fillRect(sm.x - 5, sm.y - 5, 10, 10);
+    mctx.strokeStyle = "#0f172a";
+    mctx.lineWidth = 1.5;
+    mctx.strokeRect(sm.x - 5, sm.y - 5, 10, 10);
+
+    // Carro no minimapa
+    var cm = toMap(carX, carZ);
+    mctx.fillStyle = "#ef4444";
+    mctx.beginPath();
+    mctx.arc(cm.x, cm.y, 4, 0, Math.PI * 2);
+    mctx.fill();
+
+    // Posição do jogador (carro ou personagem a pé)
+    var pm = inCar ? cm : toMap(playerX, playerZ);
+    mctx.fillStyle = "#38bdf8";
+    mctx.beginPath();
+    mctx.arc(pm.x, pm.y, 5, 0, Math.PI * 2);
+    mctx.fill();
+    mctx.strokeStyle = "#ffffff";
+    mctx.lineWidth = 1.5;
+    mctx.stroke();
   }
 
   buyMotorBtn.addEventListener("click", function () {
@@ -687,57 +874,36 @@ GAME_HTML = r"""
 
     if (inCar) {
       var maxSpd = cur.baseSpeed + (motorLevel - 1) * 5;
-      var accel = 24 + (motorLevel - 1) * 4;
+      var accel = 22 + (motorLevel - 1) * 4;
+
       if (up) carSpeed = Math.min(maxSpd, carSpeed + accel * sec);
-      else if (down) carSpeed = Math.max(-9, carSpeed - accel * 1.15 * sec);
-      else carSpeed *= Math.pow(0.4, sec);
+      else if (down) carSpeed = Math.max(-10, carSpeed - accel * 1.15 * sec);
+      else carSpeed *= Math.pow(0.35, sec);
 
-      var steer = (right ? 1 : 0) - (left ? 1 : 0);
-      if (steer !== 0 && Math.abs(carSpeed) > 0.4) {
-        carX += steer * 9.0 * sec;
-        carX = Math.max(-roadW / 2 + 1.25, Math.min(roadW / 2 - 1.25, carX));
+      if (Math.abs(carSpeed) > 0.3) {
+        var dirSign = carSpeed >= 0 ? 1 : -1;
+        if (left) carYaw += 2.1 * dirSign * sec;
+        if (right) carYaw -= 2.1 * dirSign * sec;
       }
-      carGroup.position.set(carX, 0, 0);
-      carGroup.rotation.y = -steer * 0.14;
 
-      var moveZ = carSpeed * sec;
-      if (moveZ > 0) {
-        distance += moveZ;
-        distCashAcc += moveZ;
-        while (distCashAcc >= 10) {
-          distCashAcc -= 10;
+      var prevX = carX;
+      var prevZ = carZ;
+      carX += Math.sin(carYaw) * carSpeed * sec;
+      carZ += Math.cos(carYaw) * carSpeed * sec;
+
+      // Limites do mapa (sem entrar no mar fundo)
+      carX = Math.max(-HALF_W + 4, Math.min(58, carX));
+      carZ = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, carZ));
+
+      var moved = Math.hypot(carX - prevX, carZ - prevZ);
+      if (moved > 0) {
+        distance += moved;
+        cashAcc += moved;
+        while (cashAcc >= 10) {
+          cashAcc -= 10;
           money += 5 * motorLevel * cur.moneyMult;
         }
       }
-
-      for (var d = 0; d < dashes.length; d++) {
-        dashes[d].position.z += moveZ;
-        if (dashes[d].position.z > 40) dashes[d].position.z -= 180;
-        if (dashes[d].position.z < -140) dashes[d].position.z += 180;
-      }
-      for (var s = 0; s < cityProps.length; s++) {
-        cityProps[s].position.z += moveZ;
-        if (cityProps[s].position.z > 32) cityProps[s].position.z -= 190;
-        if (cityProps[s].position.z < -160) cityProps[s].position.z += 190;
-      }
-      for (var c = 0; c < coins.length; c++) {
-        var coin = coins[c];
-        coin.rotation.y += sec * 2.8;
-        coin.position.z += moveZ;
-        if (Math.hypot(carX - coin.position.x, coin.position.z) < 2.3) {
-          money += 15 * cur.moneyMult;
-          coin.position.z = -110 - Math.random() * 40;
-          coin.position.x = (Math.random() - 0.5) * (roadW - 2.6);
-        } else if (coin.position.z > 24) {
-          coin.position.z = -110 - Math.random() * 40;
-          coin.position.x = (Math.random() - 0.5) * (roadW - 2.6);
-        }
-      }
-
-      camera.position.x += (carX * 0.55 - camera.position.x) * Math.min(1, sec * 5);
-      camera.position.y = 5.6;
-      camera.position.z = 10.6;
-      camera.lookAt(carX * 0.4, 1.2, -10);
     } else {
       var vx = (right ? 1 : 0) - (left ? 1 : 0);
       var vz = (down ? 1 : 0) - (up ? 1 : 0);
@@ -745,20 +911,49 @@ GAME_HTML = r"""
         var len = Math.hypot(vx, vz);
         vx /= len;
         vz /= len;
-        playerX += vx * 6.5 * sec;
-        playerZ += vz * 6.5 * sec;
-        playerX = Math.max(-10, Math.min(10, playerX));
-        playerZ = Math.max(-14, Math.min(12, playerZ));
-        playerGroup.rotation.y = Math.atan2(vx, vz);
+        var pPrevX = playerX;
+        var pPrevZ = playerZ;
+        playerX += vx * 7.5 * sec;
+        playerZ += vz * 7.5 * sec;
+        playerX = Math.max(-HALF_W + 3, Math.min(58, playerX));
+        playerZ = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, playerZ));
+        playerYaw = Math.atan2(vx, vz);
+        distance += Math.hypot(playerX - pPrevX, playerZ - pPrevZ) * 0.5;
       }
       playerGroup.position.set(playerX, 0, playerZ);
-      camera.position.x += (playerX * 0.65 - camera.position.x) * Math.min(1, sec * 5);
-      camera.position.y = 5.8;
-      camera.position.z += ((playerZ + 9.5) - camera.position.z) * Math.min(1, sec * 5);
-      camera.lookAt(playerX, 1.0, playerZ - 2);
+      playerGroup.rotation.y = playerYaw;
     }
 
+    carGroup.position.set(carX, 0, carZ);
+    carGroup.rotation.y = carYaw;
+
+    // Coleta de moedas
+    var active = getActivePos();
+    for (var c = 0; c < coins.length; c++) {
+      var coin = coins[c];
+      coin.rotation.y += sec * 2.6;
+      if (Math.hypot(active.x - coin.position.x, active.z - coin.position.z) < 2.5) {
+        money += 20 * cur.moneyMult;
+        coin.position.x = (Math.random() - 0.5) * 95;
+        coin.position.z = (Math.random() - 0.5) * 95;
+      }
+    }
+
+    // Câmera segue atrás do alvo ativo (carro ou personagem)
+    var focusX = inCar ? carX : playerX;
+    var focusZ = inCar ? carZ : playerZ;
+    var yaw = inCar ? carYaw : playerYaw;
+    var camDist = inCar ? 10.5 : 8.5;
+    var desiredX = focusX - Math.sin(yaw) * camDist;
+    var desiredZ = focusZ - Math.cos(yaw) * camDist;
+
+    camera.position.x += (desiredX - camera.position.x) * Math.min(1, sec * 6);
+    camera.position.z += (desiredZ - camera.position.z) * Math.min(1, sec * 6);
+    camera.position.y = inCar ? 5.6 : 5.2;
+    camera.lookAt(focusX, 1.1, focusZ);
+
     updateHUD();
+    drawMinimap();
   }
 
   function loop(now) {
@@ -772,6 +967,7 @@ GAME_HTML = r"""
 
   buildCarMesh(CAR_CATALOG[0], currentPaint);
   updateHUD();
+  drawMinimap();
   stage.focus();
   requestAnimationFrame(loop);
 })();
@@ -780,4 +976,4 @@ GAME_HTML = r"""
 </html>
 """
 
-components.html(GAME_HTML, height=620, scrolling=False)
+components.html(GAME_HTML, height=655, scrolling=False)

@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Carro & Personagem",
-    page_icon="🚗",
+    page_title="Estrada 3D",
+    page_icon="🛣️",
     layout="centered",
 )
 
@@ -11,8 +11,8 @@ st.markdown(
     """
     <style>
         .block-container {
-            padding-top: 1.1rem;
-            padding-bottom: 0.8rem;
+            padding-top: 1.0rem;
+            padding-bottom: 0.6rem;
         }
         #MainMenu, footer {
             visibility: hidden;
@@ -28,12 +28,12 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Carro & Personagem</title>
+<title>Estrada 3D</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
     margin: 0;
-    padding: 10px;
+    padding: 8px;
     background: #0e1117;
     color: #f0f6fc;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -43,10 +43,10 @@ GAME_HTML = r"""
   }
   .shell {
     width: 100%;
-    max-width: 780px;
+    max-width: 820px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   .hud {
     display: grid;
@@ -55,11 +55,11 @@ GAME_HTML = r"""
     background: #161b22;
     border: 1px solid #30363d;
     border-radius: 12px;
-    padding: 10px 14px;
+    padding: 9px 14px;
   }
   .stat { display: flex; flex-direction: column; gap: 2px; }
-  .label { font-size: 0.74rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.4px; }
-  .val { font-size: 1.1rem; font-weight: 700; }
+  .label { font-size: 0.72rem; color: #8b949e; text-transform: uppercase; letter-spacing: 0.4px; }
+  .val { font-size: 1.06rem; font-weight: 700; }
   .money { color: #3fb950; }
   .dist { color: #58a6ff; }
   .mode { color: #ffd43b; }
@@ -68,16 +68,17 @@ GAME_HTML = r"""
   .stage-box {
     position: relative;
     width: 100%;
-    aspect-ratio: 16 / 10;
+    height: 440px;
     border-radius: 12px;
     overflow: hidden;
     border: 2px solid #30363d;
-    background: #1b2a1e;
+    background: #87ceeb;
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    outline: none;
   }
-  canvas { display: block; width: 100%; height: 100%; outline: none; }
+  canvas { display: block; width: 100%; height: 100%; }
 
-  .action-bar {
+  .bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -85,16 +86,16 @@ GAME_HTML = r"""
     background: #161b22;
     border: 1px solid #30363d;
     border-radius: 12px;
-    padding: 10px 14px;
+    padding: 9px 14px;
     flex-wrap: wrap;
   }
-  .hint { font-size: 0.84rem; color: #8b949e; }
+  .hint { font-size: 0.82rem; color: #8b949e; }
   .btn {
     border: none;
     border-radius: 8px;
-    padding: 9px 14px;
+    padding: 8px 14px;
     font-weight: 600;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     cursor: pointer;
     color: #fff;
     background: #1f6feb;
@@ -105,381 +106,426 @@ GAME_HTML = r"""
 
   @media (max-width: 640px) {
     .hud { grid-template-columns: repeat(2, 1fr); }
+    .stage-box { height: 360px; }
   }
 </style>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
 <div class="shell">
   <div class="hud">
     <div class="stat">
       <span class="label">Dinheiro</span>
-      <span id="moneyVal" class="val money">R$ 0</span>
+      <span id="moneyEl" class="val money">R$ 0</span>
     </div>
     <div class="stat">
       <span class="label">Distância</span>
-      <span id="distVal" class="val dist">0 m</span>
+      <span id="distEl" class="val dist">0 m</span>
     </div>
     <div class="stat">
       <span class="label">Modo</span>
-      <span id="modeVal" class="val mode">No Carro</span>
+      <span id="modeEl" class="val mode">No Carro</span>
     </div>
     <div class="stat">
       <span class="label">Velocidade</span>
-      <span id="spdVal" class="val spd">0 km/h</span>
+      <span id="spdEl" class="val spd">0 km/h</span>
     </div>
   </div>
 
-  <div class="stage-box">
-    <canvas id="gameCanvas" width="760" height="475" tabindex="0"></canvas>
-  </div>
+  <div class="stage-box" id="stage" tabindex="0"></div>
 
-  <div class="action-bar">
+  <div class="bar">
     <div class="hint">
-      <strong>WASD / Setas:</strong> mover • <strong>E:</strong> sair ou entrar no carro
+      <strong>WASD / Setas:</strong> dirigir ou andar • <strong>E:</strong> sair / entrar no carro
     </div>
     <div style="display: flex; gap: 8px;">
-      <button id="toggleEnterBtn" class="btn" type="button">Sair do Carro (E)</button>
-      <button id="upgradeBtn" class="btn btn-green" type="button">Motor +1 (R$ 50)</button>
+      <button id="toggleBtn" class="btn" type="button">Sair do Carro (E)</button>
+      <button id="upgradeBtn" class="btn btn-green" type="button">Motor Nv.1 (R$ 60)</button>
     </div>
   </div>
 </div>
 
 <script>
 (function () {
-  var canvas = document.getElementById("gameCanvas");
-  var ctx = canvas.getContext("2d");
-  var W = canvas.width;
-  var H = canvas.height;
-
-  var moneyVal = document.getElementById("moneyVal");
-  var distVal = document.getElementById("distVal");
-  var modeVal = document.getElementById("modeVal");
-  var spdVal = document.getElementById("spdVal");
-  var toggleEnterBtn = document.getElementById("toggleEnterBtn");
+  var stage = document.getElementById("stage");
+  var moneyEl = document.getElementById("moneyEl");
+  var distEl = document.getElementById("distEl");
+  var modeEl = document.getElementById("modeEl");
+  var spdEl = document.getElementById("spdEl");
+  var toggleBtn = document.getElementById("toggleBtn");
   var upgradeBtn = document.getElementById("upgradeBtn");
 
-  var keys = {};
-  var money = 0;
-  var distanceMeters = 0;
-  var metersForNextCash = 0;
-  var motorLevel = 1;
-  var inCar = true;
+  // Cena 3D com céu azul claro e neblina de horizonte
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87ceeb);
+  scene.fog = new THREE.Fog(0x87ceeb, 38, 125);
 
-  var car = {
-    x: 160,
-    y: 235,
-    angle: 0,
-    speed: 0,
-    w: 44,
-    h: 24
-  };
+  var width = stage.clientWidth || 800;
+  var height = stage.clientHeight || 440;
+  var camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 200);
+  camera.position.set(0, 6.2, 11.5);
 
-  var player = {
-    x: car.x,
-    y: car.y,
-    angle: 0,
-    speed: 2.7,
-    r: 10
-  };
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.appendChild(renderer.domElement);
 
-  // Obstáculos / blocos no mapa (o personagem pode passar por espaços estreitos, o carro não atravessa)
-  var blocks = [
-    { x: 260, y: 95, w: 90, h: 55, label: "Praça" },
-    { x: 450, y: 120, w: 120, h: 65, label: "Loja" },
-    { x: 310, y: 295, w: 110, h: 60, label: "Oficina" },
-    { x: 520, y: 280, w: 95, h: 70, label: "Quiosque" }
-  ];
+  // Iluminação solar suave
+  var hemi = new THREE.HemisphereLight(0xffffff, 0x3b6e3c, 0.78);
+  scene.add(hemi);
 
-  var coins = [];
-  function spawnCoin() {
-    var margin = 45;
-    var x = margin + Math.random() * (W - margin * 2);
-    var y = margin + Math.random() * (H - margin * 2);
-    coins.push({ x: x, y: y, value: 15 + (motorLevel - 1) * 5, pulse: Math.random() * 6.28 });
+  var sun = new THREE.DirectionalLight(0xfff4d6, 0.95);
+  sun.position.set(18, 34, 16);
+  sun.castShadow = true;
+  sun.shadow.mapSize.width = 1024;
+  sun.shadow.mapSize.height = 1024;
+  sun.shadow.camera.left = -22;
+  sun.shadow.camera.right = 22;
+  sun.shadow.camera.top = 22;
+  sun.shadow.camera.bottom = -22;
+  scene.add(sun);
+
+  // Chão de grama infinito (acompanha o carro/jogador)
+  var grass = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 260),
+    new THREE.MeshStandardMaterial({ color: 0x3c8d40, roughness: 0.95 })
+  );
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.y = -0.05;
+  grass.receiveShadow = true;
+  scene.add(grass);
+
+  // Estrada de asfalto
+  var roadW = 10.5;
+  var road = new THREE.Mesh(
+    new THREE.PlaneGeometry(roadW, 260),
+    new THREE.MeshStandardMaterial({ color: 0x2f353d, roughness: 0.85 })
+  );
+  road.rotation.x = -Math.PI / 2;
+  road.position.y = 0.01;
+  road.receiveShadow = true;
+  scene.add(road);
+
+  // Faixas brancas laterais
+  var lineMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+  var leftLine = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 260), lineMat);
+  leftLine.rotation.x = -Math.PI / 2;
+  leftLine.position.set(-roadW / 2 + 0.4, 0.02, 0);
+  scene.add(leftLine);
+
+  var rightLine = leftLine.clone();
+  rightLine.position.x = roadW / 2 - 0.4;
+  scene.add(rightLine);
+
+  // Faixas amarelas tracejadas centrais
+  var dashes = [];
+  var dashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  var dashGeo = new THREE.PlaneGeometry(0.24, 3.2);
+  for (var i = 0; i < 24; i++) {
+    var d = new THREE.Mesh(dashGeo, dashMat);
+    d.rotation.x = -Math.PI / 2;
+    d.position.set(0, 0.025, -100 + i * 7.5);
+    scene.add(d);
+    dashes.push(d);
   }
-  for (var c = 0; c < 6; c++) spawnCoin();
+
+  // Árvores e montanhas nas laterais da estrada
+  var scenery = [];
+  var trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
+  var leafMat = new THREE.MeshStandardMaterial({ color: 0x22662a, roughness: 0.8 });
+  var mtnMat = new THREE.MeshStandardMaterial({ color: 0x5c7c66, roughness: 0.95 });
+
+  function makeTree(x, z) {
+    var g = new THREE.Group();
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.5, 8), trunkMat);
+    trunk.position.y = 0.75;
+    trunk.castShadow = true;
+    g.add(trunk);
+
+    var crown = new THREE.Mesh(new THREE.ConeGeometry(1.45, 3.4, 8), leafMat);
+    crown.position.y = 2.8;
+    crown.castShadow = true;
+    g.add(crown);
+
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  }
+
+  function makeMountain(x, z, scale) {
+    var m = new THREE.Mesh(new THREE.ConeGeometry(8 * scale, 16 * scale, 6), mtnMat);
+    m.position.set(x, 7.5 * scale, z);
+    scene.add(m);
+    return m;
+  }
+
+  for (var t = 0; t < 28; t++) {
+    var side = t % 2 === 0 ? -1 : 1;
+    var tx = side * (roadW / 2 + 3.2 + Math.random() * 14);
+    var tz = -115 + Math.random() * 165;
+    scenery.push({ mesh: makeTree(tx, tz), isMtn: false });
+  }
+  for (var m = 0; m < 10; m++) {
+    var mSide = m % 2 === 0 ? -1 : 1;
+    var mx = mSide * (28 + Math.random() * 24);
+    var mz = -120 + Math.random() * 150;
+    scenery.push({ mesh: makeMountain(mx, mz, 0.75 + Math.random() * 0.9), isMtn: true });
+  }
+
+  // Moedas douradas na estrada
+  var coins = [];
+  var coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16);
+  var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
+
+  function spawnCoin(zPos) {
+    var c = new THREE.Mesh(coinGeo, coinMat);
+    c.rotation.z = Math.PI / 2;
+    var laneX = (Math.random() - 0.5) * (roadW - 2.6);
+    c.position.set(laneX, 0.75, zPos);
+    c.castShadow = true;
+    scene.add(c);
+    coins.push(c);
+  }
+  for (var ci = 0; ci < 8; ci++) {
+    spawnCoin(-18 - ci * 16);
+  }
+
+  // Carro 3D
+  var carGroup = new THREE.Group();
+  var bodyMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(2.0, 0.75, 4.0),
+    new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.35, metalness: 0.2 })
+  );
+  bodyMesh.position.y = 0.65;
+  bodyMesh.castShadow = true;
+  carGroup.add(bodyMesh);
+
+  var cabin = new THREE.Mesh(
+    new THREE.BoxGeometry(1.7, 0.62, 2.0),
+    new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.2, metalness: 0.35 })
+  );
+  cabin.position.set(0, 1.3, 0.15);
+  cabin.castShadow = true;
+  carGroup.add(cabin);
+
+  var wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 14);
+  var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+  [[-0.98, 0.36, -1.25], [0.98, 0.36, -1.25], [-0.98, 0.36, 1.25], [0.98, 0.36, 1.25]].forEach(function (pos) {
+    var w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.rotation.z = Math.PI / 2;
+    w.position.set(pos[0], pos[1], pos[2]);
+    carGroup.add(w);
+  });
+  scene.add(carGroup);
+
+  // Personagem 3D (aparece quando sai do carro)
+  var playerGroup = new THREE.Group();
+  var torso = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.32, 0.85, 14),
+    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.4 })
+  );
+  torso.position.y = 0.68;
+  torso.castShadow = true;
+  playerGroup.add(torso);
+
+  var pHead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 })
+  );
+  pHead.position.y = 1.35;
+  pHead.castShadow = true;
+  playerGroup.add(pHead);
+
+  playerGroup.visible = false;
+  scene.add(playerGroup);
+
+  // Estado do jogo
+  var keys = {};
+  var inCar = true;
+  var carX = 0;
+  var carSpeed = 0; // unidades/seg
+  var distance = 0;
+  var distCashAcc = 0;
+  var money = 0;
+  var motorLevel = 1;
+
+  var playerX = 0;
+  var playerZ = 0;
+  var lastTime = 0;
 
   function formatBRL(v) {
     return "R$ " + Math.floor(v).toLocaleString("pt-BR");
   }
 
   function getUpgradeCost() {
-    return 50 * motorLevel;
+    return 60 * motorLevel;
   }
 
-  function canEnterCar() {
-    var d = Math.hypot(player.x - car.x, player.y - car.y);
-    return d <= 42;
+  function nearCar() {
+    return Math.hypot(playerX - carX, playerZ - 0) <= 3.6;
   }
 
   function toggleVehicle() {
     if (inCar) {
-      // Sai ao lado esquerdo ou superior do carro
-      var exitX = car.x - Math.sin(car.angle) * 28;
-      var exitY = car.y + Math.cos(car.angle) * 28;
-      player.x = Math.max(16, Math.min(W - 16, exitX));
-      player.y = Math.max(16, Math.min(H - 16, exitY));
       inCar = false;
-    } else if (canEnterCar()) {
+      carSpeed = 0;
+      playerX = carX - 2.1;
+      playerZ = 0;
+      playerGroup.visible = true;
+      playerGroup.position.set(playerX, 0, playerZ);
+    } else if (nearCar()) {
       inCar = true;
-      player.x = car.x;
-      player.y = car.y;
+      playerGroup.visible = false;
     }
-    updateUI();
+    updateHUD();
   }
 
-  function updateUI() {
-    moneyVal.textContent = formatBRL(money);
-    distVal.textContent = Math.floor(distanceMeters) + " m";
-    modeVal.textContent = inCar ? "No Carro" : "A Pé";
-
-    var displaySpeed = inCar ? Math.abs(car.speed) * 26 : ((keys["ArrowUp"] || keys["w"] || keys["W"] || keys["ArrowDown"] || keys["s"] || keys["S"] || keys["ArrowLeft"] || keys["a"] || keys["A"] || keys["ArrowRight"] || keys["d"] || keys["D"]) ? 6 : 0);
-    spdVal.textContent = Math.round(displaySpeed) + " km/h";
+  function updateHUD() {
+    moneyEl.textContent = formatBRL(money);
+    distEl.textContent = Math.floor(distance) + " m";
+    modeEl.textContent = inCar ? "No Carro" : "A Pé";
+    spdEl.textContent = inCar ? Math.round(Math.abs(carSpeed) * 4.5) + " km/h" : "0 km/h";
 
     if (inCar) {
-      toggleEnterBtn.disabled = false;
-      toggleEnterBtn.textContent = "Sair do Carro (E)";
+      toggleBtn.disabled = false;
+      toggleBtn.textContent = "Sair do Carro (E)";
     } else {
-      toggleEnterBtn.disabled = !canEnterCar();
-      toggleEnterBtn.textContent = canEnterCar() ? "Entrar no Carro (E)" : "Aproxime-se do Carro";
+      toggleBtn.disabled = !nearCar();
+      toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Chegue perto do Carro";
     }
 
     var cost = getUpgradeCost();
-    upgradeBtn.textContent = "Motor +" + motorLevel + " (" + formatBRL(cost) + ")";
+    upgradeBtn.textContent = "Motor Nv." + motorLevel + " (" + formatBRL(cost) + ")";
     upgradeBtn.disabled = money < cost;
   }
 
+  toggleBtn.addEventListener("click", toggleVehicle);
   upgradeBtn.addEventListener("click", function () {
     var cost = getUpgradeCost();
     if (money >= cost) {
       money -= cost;
       motorLevel += 1;
-      updateUI();
+      updateHUD();
     }
   });
-
-  toggleEnterBtn.addEventListener("click", toggleVehicle);
-  canvas.addEventListener("click", function () { canvas.focus(); });
+  stage.addEventListener("click", function () { stage.focus(); });
 
   window.addEventListener("keydown", function (e) {
     var k = e.key;
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(k) !== -1) {
-      e.preventDefault();
-    }
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(k) !== -1) e.preventDefault();
     keys[k] = true;
-    if (k === "e" || k === "E") {
-      toggleVehicle();
-    }
+    if (k === "e" || k === "E") toggleVehicle();
   });
-
   window.addEventListener("keyup", function (e) {
     keys[e.key] = false;
   });
 
-  function hitRect(cx, cy, r, rect) {
-    var closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
-    var closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
-    var dx = cx - closestX;
-    var dy = cy - closestY;
-    return (dx * dx + dy * dy) < (r * r);
-  }
-
-  function addDistanceAndCash(pxMoved) {
-    var meters = pxMoved * 0.12;
-    if (meters <= 0) return;
-    distanceMeters += meters;
-    metersForNextCash += meters;
-
-    // A cada 10 metros percorridos, ganha dinheiro proporcional ao nível do motor
-    while (metersForNextCash >= 10) {
-      metersForNextCash -= 10;
-      money += 5 * motorLevel;
-    }
-  }
-
-  function update() {
+  function update(dt) {
+    var sec = dt / 1000;
     var up = keys["ArrowUp"] || keys["w"] || keys["W"];
     var down = keys["ArrowDown"] || keys["s"] || keys["S"];
     var left = keys["ArrowLeft"] || keys["a"] || keys["A"];
     var right = keys["ArrowRight"] || keys["d"] || keys["D"];
 
     if (inCar) {
-      var accel = 0.22 + (motorLevel - 1) * 0.04;
-      var maxSpd = 5.2 + (motorLevel - 1) * 0.7;
+      var maxSpd = 24 + (motorLevel - 1) * 5;
+      var accel = 22 + (motorLevel - 1) * 4;
 
-      if (up) car.speed = Math.min(maxSpd, car.speed + accel);
-      else if (down) car.speed = Math.max(-maxSpd * 0.55, car.speed - accel * 0.9);
-      else car.speed *= 0.96;
+      if (up) carSpeed = Math.min(maxSpd, carSpeed + accel * sec);
+      else if (down) carSpeed = Math.max(-8, carSpeed - accel * 1.15 * sec);
+      else carSpeed *= Math.pow(0.4, sec);
 
-      if (Math.abs(car.speed) > 0.15) {
-        var turnRate = 0.045 * (car.speed >= 0 ? 1 : -1);
-        if (left) car.angle -= turnRate;
-        if (right) car.angle += turnRate;
+      var steer = (right ? 1 : 0) - (left ? 1 : 0);
+      if (steer !== 0 && Math.abs(carSpeed) > 0.4) {
+        carX += steer * 8.5 * sec;
+        carX = Math.max(-roadW / 2 + 1.25, Math.min(roadW / 2 - 1.25, carX));
       }
 
-      var prevX = car.x;
-      var prevY = car.y;
-      var nextX = car.x + Math.cos(car.angle) * car.speed;
-      var nextY = car.y + Math.sin(car.angle) * car.speed;
+      carGroup.position.set(carX, 0, 0);
+      carGroup.rotation.y = -steer * 0.14;
 
-      nextX = Math.max(28, Math.min(W - 28, nextX));
-      nextY = Math.max(24, Math.min(H - 24, nextY));
-
-      var blocked = false;
-      for (var i = 0; i < blocks.length; i++) {
-        if (hitRect(nextX, nextY, 18, blocks[i])) {
-          blocked = true;
-          break;
+      // Move o cenário para criar a sensação de viagem pela estrada
+      var moveZ = carSpeed * sec;
+      if (moveZ > 0) {
+        distance += moveZ;
+        distCashAcc += moveZ;
+        while (distCashAcc >= 10) {
+          distCashAcc -= 10;
+          money += 5 * motorLevel;
         }
       }
 
-      if (!blocked) {
-        car.x = nextX;
-        car.y = nextY;
-        addDistanceAndCash(Math.hypot(car.x - prevX, car.y - prevY));
-      } else {
-        car.speed *= -0.25;
+      for (var d = 0; d < dashes.length; d++) {
+        dashes[d].position.z += moveZ;
+        if (dashes[d].position.z > 40) dashes[d].position.z -= 180;
+        if (dashes[d].position.z < -140) dashes[d].position.z += 180;
       }
 
-      player.x = car.x;
-      player.y = car.y;
-      player.angle = car.angle;
+      for (var s = 0; s < scenery.length; s++) {
+        scenery[s].mesh.position.z += moveZ;
+        if (scenery[s].mesh.position.z > 32) {
+          scenery[s].mesh.position.z -= 160;
+        }
+      }
+
+      for (var c = 0; c < coins.length; c++) {
+        var coin = coins[c];
+        coin.rotation.y += sec * 2.8;
+        coin.position.z += moveZ;
+        if (Math.hypot(carX - coin.position.x, coin.position.z) < 2.2) {
+          money += 15 + (motorLevel - 1) * 5;
+          coin.position.z = -110 - Math.random() * 40;
+          coin.position.x = (Math.random() - 0.5) * (roadW - 2.6);
+        } else if (coin.position.z > 24) {
+          coin.position.z = -110 - Math.random() * 40;
+          coin.position.x = (Math.random() - 0.5) * (roadW - 2.6);
+        }
+      }
+
+      // Câmera atrás do carro acompanhando a pista
+      camera.position.x += (carX * 0.55 - camera.position.x) * Math.min(1, sec * 5);
+      camera.position.y = 5.4;
+      camera.position.z = 10.2;
+      camera.lookAt(carX * 0.4, 1.1, -10);
     } else {
+      // Personagem a pé explorando a estrada e as laterais
       var vx = (right ? 1 : 0) - (left ? 1 : 0);
-      var vy = (down ? 1 : 0) - (up ? 1 : 0);
-      if (vx !== 0 || vy !== 0) {
-        var len = Math.hypot(vx, vy);
+      var vz = (down ? 1 : 0) - (up ? 1 : 0);
+      if (vx !== 0 || vz !== 0) {
+        var len = Math.hypot(vx, vz);
         vx /= len;
-        vy /= len;
-        var pPrevX = player.x;
-        var pPrevY = player.y;
-        var pNextX = Math.max(14, Math.min(W - 14, player.x + vx * player.speed));
-        var pNextY = Math.max(14, Math.min(H - 14, player.y + vy * player.speed));
-
-        var pBlocked = false;
-        for (var j = 0; j < blocks.length; j++) {
-          if (hitRect(pNextX, pNextY, player.r, blocks[j])) {
-            pBlocked = true;
-            break;
-          }
-        }
-        if (!pBlocked) {
-          player.x = pNextX;
-          player.y = pNextY;
-          player.angle = Math.atan2(vy, vx);
-          addDistanceAndCash(Math.hypot(player.x - pPrevX, player.y - pPrevY) * 0.45);
-        }
+        vz /= len;
+        playerX += vx * 6.5 * sec;
+        playerZ += vz * 6.5 * sec;
+        playerX = Math.max(-14, Math.min(14, playerX));
+        playerZ = Math.max(-18, Math.min(14, playerZ));
+        playerGroup.rotation.y = Math.atan2(vx, vz);
       }
+      playerGroup.position.set(playerX, 0, playerZ);
+
+      // Câmera suave atrás do personagem
+      camera.position.x += (playerX * 0.7 - camera.position.x) * Math.min(1, sec * 5);
+      camera.position.y = 5.8;
+      camera.position.z += ((playerZ + 9.5) - camera.position.z) * Math.min(1, sec * 5);
+      camera.lookAt(playerX, 1.0, playerZ - 2);
     }
 
-    // Coleta de moedas
-    var actorX = inCar ? car.x : player.x;
-    var actorY = inCar ? car.y : player.y;
-    for (var m = coins.length - 1; m >= 0; m--) {
-      coins[m].pulse += 0.08;
-      if (Math.hypot(actorX - coins[m].x, actorY - coins[m].y) <= 24) {
-        money += coins[m].value;
-        coins.splice(m, 1);
-        spawnCoin();
-      }
-    }
-
-    updateUI();
+    updateHUD();
   }
 
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-
-    // Piso e pista circular
-    ctx.fillStyle = "#1d2b22";
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.strokeStyle = "#334155";
-    ctx.lineWidth = 46;
-    ctx.beginPath();
-    ctx.roundRect(45, 45, W - 90, H - 90, 75);
-    ctx.stroke();
-
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([12, 12]);
-    ctx.beginPath();
-    ctx.roundRect(45, 45, W - 90, H - 90, 75);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Blocos / áreas
-    for (var i = 0; i < blocks.length; i++) {
-      var b = blocks[i];
-      ctx.fillStyle = "#161b22";
-      ctx.fillRect(b.x, b.y, b.w, b.h);
-      ctx.strokeStyle = "#475569";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(b.x, b.y, b.w, b.h);
-
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "bold 12px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 4);
-    }
-
-    // Moedas
-    for (var m = 0; m < coins.length; m++) {
-      var cn = coins[m];
-      var r = 8 + Math.sin(cn.pulse) * 1.4;
-      ctx.fillStyle = "#ffd43b";
-      ctx.beginPath();
-      ctx.arc(cn.x, cn.y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#b45309";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-
-    // Carro
-    ctx.save();
-    ctx.translate(car.x, car.y);
-    ctx.rotate(car.angle);
-    ctx.fillStyle = "#ef4444";
-    ctx.beginPath();
-    ctx.roundRect(-car.w / 2, -car.h / 2, car.w, car.h, 6);
-    ctx.fill();
-
-    // Para-brisa
-    ctx.fillStyle = "#bae6fd";
-    ctx.fillRect(2, -car.h / 2 + 4, 11, car.h - 8);
-    ctx.restore();
-
-    // Personagem (quando está fora do carro)
-    if (!inCar) {
-      ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.angle);
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.arc(0, 0, player.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Direção do rosto
-      ctx.fillStyle = "#fef08a";
-      ctx.beginPath();
-      ctx.arc(6, 0, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  function loop() {
-    update();
-    draw();
+  function loop(now) {
     requestAnimationFrame(loop);
+    if (!lastTime) lastTime = now;
+    var dt = Math.min(50, now - lastTime);
+    lastTime = now;
+    update(dt);
+    renderer.render(scene, camera);
   }
 
-  canvas.focus();
-  updateUI();
+  updateHUD();
+  stage.focus();
   requestAnimationFrame(loop);
 })();
 </script>
@@ -487,4 +533,4 @@ GAME_HTML = r"""
 </html>
 """
 
-components.html(GAME_HTML, height=670, scrolling=False)
+components.html(GAME_HTML, height=620, scrolling=False)

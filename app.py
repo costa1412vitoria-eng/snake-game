@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Loja de Roupas e Carros",
-    page_icon="👔",
+    page_title="Mundo 3D • Lojas & Colisão Sólida",
+    page_icon="🧱",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Loja de Roupas e Carros</title>
+<title>Mundo 3D • Lojas & Colisão Sólida</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -300,7 +300,6 @@ GAME_HTML = r"""
       <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> girar câmera • <strong>E:</strong> sair/entrar • <strong>R:</strong> Roupas • <strong>L:</strong> Carros
     </div>
 
-    <!-- Loja de Carros e Tuning -->
     <div id="carShopOverlay" class="modal-overlay">
       <div class="modal-header">
         <h3>🏪 Loja de Carros & Tuning</h3>
@@ -328,11 +327,10 @@ GAME_HTML = r"""
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#8b949e;">
         <span>Saldo: <strong id="carShopMoney" style="color:#3fb950;">R$ 200</strong></span>
-        <span>Loja de Carros fixa no mapa</span>
+        <span>Elementos sólidos: não atravessa prédios, lojas ou árvores</span>
       </div>
     </div>
 
-    <!-- Loja de Roupas com modelos básicos e imagem ao lado -->
     <div id="clothShopOverlay" class="modal-overlay">
       <div class="modal-header">
         <h3>👔 Loja de Roupas Básicas</h3>
@@ -378,8 +376,10 @@ GAME_HTML = r"""
 (function () {
   var WORLD_SIZE = 160;
   var HALF_W = WORLD_SIZE / 2;
-  var CAR_SHOP_POS = { x: 14, z: -12 };
-  var CLOTH_SHOP_POS = { x: -16, z: -12 };
+
+  // Posições das lojas fora das faixas de rua (ruas em X=0 e Z=0)
+  var CAR_SHOP_POS = { x: 17, z: -24 };
+  var CLOTH_SHOP_POS = { x: -17, z: -24 };
 
   var CAR_CATALOG = [
     { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 22, moneyMult: 1, w: 1.9, h: 0.72, l: 3.7, cabinL: 1.9, color: 0xe63946 },
@@ -396,7 +396,6 @@ GAME_HTML = r"""
     { name: "Branco", hex: 0xf8fafc, css: "#f8fafc" }
   ];
 
-  // 4 modelos básicos: Terno, Praia, Calça e Shorts
   var OUTFIT_CATALOG = [
     {
       id: "calca",
@@ -512,7 +511,6 @@ GAME_HTML = r"""
   var capLabel = document.getElementById("capLabel");
   var clothShopMoney = document.getElementById("clothShopMoney");
 
-  // Cena 3D
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x69b5e8);
   scene.fog = new THREE.Fog(0x7cc4f0, 55, 165);
@@ -536,6 +534,7 @@ GAME_HTML = r"""
   sun.shadow.mapSize.height = 1024;
   scene.add(sun);
 
+  // Terreno
   var ground = new THREE.Mesh(
     new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0x3f8c3e, roughness: 0.92 })
@@ -546,16 +545,17 @@ GAME_HTML = r"""
   scene.add(ground);
 
   var cityPlaza = new THREE.Mesh(
-    new THREE.PlaneGeometry(58, 60),
+    new THREE.PlaneGeometry(60, 64),
     new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 })
   );
   cityPlaza.rotation.x = -Math.PI / 2;
-  cityPlaza.position.set(0, 0.01, -15);
+  cityPlaza.position.set(0, 0.01, -18);
   cityPlaza.receiveShadow = true;
   scene.add(cityPlaza);
 
+  // Ruas principais em X = 0 (norte-sul) e Z = 0 (leste-oeste)
   var roadMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.85 });
-  var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 140), roadMat);
+  var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 145), roadMat);
   mainRoadNS.rotation.x = -Math.PI / 2;
   mainRoadNS.position.set(0, 0.02, 0);
   mainRoadNS.receiveShadow = true;
@@ -563,10 +563,11 @@ GAME_HTML = r"""
 
   var mainRoadEW = new THREE.Mesh(new THREE.PlaneGeometry(130, 9), roadMat);
   mainRoadEW.rotation.x = -Math.PI / 2;
-  mainRoadEW.position.set(0, 0.02, -12);
+  mainRoadEW.position.set(0, 0.02, 0);
   mainRoadEW.receiveShadow = true;
   scene.add(mainRoadEW);
 
+  // Praia
   var sand = new THREE.Mesh(
     new THREE.PlaneGeometry(48, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0xf3d59b, roughness: 0.9 })
@@ -584,6 +585,17 @@ GAME_HTML = r"""
   ocean.position.set(68, 0.03, 0);
   scene.add(ocean);
 
+  // Lista de obstáculos sólidos no mundo: { minX, maxX, minZ, maxZ }
+  var solidBoxes = [];
+  function addSolidBox(cx, cz, w, d) {
+    solidBoxes.push({
+      minX: cx - w / 2,
+      maxX: cx + w / 2,
+      minZ: cz - d / 2,
+      maxZ: cz + d / 2
+    });
+  }
+
   function makeBuildingTex(baseColor) {
     var c = document.createElement("canvas");
     c.width = 128;
@@ -600,10 +612,13 @@ GAME_HTML = r"""
     return new THREE.CanvasTexture(c);
   }
 
+  // Prédios sólidos fora das ruas e fora das lojas
   var bColors = ["#334155", "#475569", "#2c4c6e", "#4a3b5c"];
   var buildingCoords = [
-    [-16, -30, 8, 12, 8], [-16, 8, 8, 10, 7],
-    [14, -30, 8, 11, 7], [24, -26, 7, 14, 7], [24, 6, 8, 9, 7]
+    [-17, -40, 8, 12, 8],
+    [17, -40, 8, 11, 8],
+    [-22, 16, 8, 10, 7],
+    [22, 16, 8, 9, 7]
   ];
   buildingCoords.forEach(function (bc, idx) {
     var h = bc[3];
@@ -615,6 +630,7 @@ GAME_HTML = r"""
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
+    addSolidBox(bc[0], bc[1], bc[2], bc[4]);
   });
 
   function makeSignBoard(text, bg, border) {
@@ -638,53 +654,58 @@ GAME_HTML = r"""
     );
   }
 
+  // Loja de Carros fixa fora da rua + colisão sólida da construção
   var carShopGroup = new THREE.Group();
-  var cPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.22, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
-  cPad.position.y = 0.11;
+  var cPad = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.2, 10.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+  cPad.position.y = 0.1;
   cPad.receiveShadow = true;
   carShopGroup.add(cPad);
-  var cHall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.6, 7.8), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
+  var cHall = new THREE.Mesh(new THREE.BoxGeometry(9.0, 3.6, 7.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
   cHall.position.set(0, 1.9, -0.4);
   cHall.castShadow = true;
   carShopGroup.add(cHall);
-  var cTrim = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.4, 8.0), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 }));
+  var cTrim = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.4, 7.8), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 }));
   cTrim.position.set(0, 3.8, -0.4);
   carShopGroup.add(cTrim);
   var cSign = makeSignBoard("LOJA DE CARROS", "#0f172a", "#facc15");
-  cSign.position.set(0, 4.7, 3.45);
+  cSign.position.set(0, 4.7, 3.35);
   carShopGroup.add(cSign);
   carShopGroup.position.set(CAR_SHOP_POS.x, 0, CAR_SHOP_POS.z);
   scene.add(carShopGroup);
+  addSolidBox(CAR_SHOP_POS.x, CAR_SHOP_POS.z - 0.4, 9.0, 7.6);
 
+  // Loja de Roupas fixa fora da rua + colisão sólida da construção
   var clothShopGroup = new THREE.Group();
-  var rPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.22, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
-  rPad.position.y = 0.11;
+  var rPad = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.2, 10.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
+  rPad.position.y = 0.1;
   rPad.receiveShadow = true;
   clothShopGroup.add(rPad);
-  var rHall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.6, 7.8), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
+  var rHall = new THREE.Mesh(new THREE.BoxGeometry(9.0, 3.6, 7.6), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
   rHall.position.set(0, 1.9, -0.4);
   rHall.castShadow = true;
   clothShopGroup.add(rHall);
-  var rTrim = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.4, 8.0), new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35 }));
+  var rTrim = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.4, 7.8), new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35 }));
   rTrim.position.set(0, 3.8, -0.4);
   clothShopGroup.add(rTrim);
   var rSign = makeSignBoard("LOJA DE ROUPAS", "#1e1b4b", "#c084fc");
-  rSign.position.set(0, 4.7, 3.45);
+  rSign.position.set(0, 4.7, 3.35);
   clothShopGroup.add(rSign);
   clothShopGroup.position.set(CLOTH_SHOP_POS.x, 0, CLOTH_SHOP_POS.z);
   scene.add(clothShopGroup);
+  addSolidBox(CLOTH_SHOP_POS.x, CLOTH_SHOP_POS.z - 0.4, 9.0, 7.6);
 
+  // Floresta com troncos sólidos
   var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
   var crownMatA = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85 });
   var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
   var treeSpots = [
     [-34, -45], [-44, -36], [-56, -48], [-32, -22], [-48, -18], [-62, -26],
-    [-36, 4], [-50, 8], [-64, -2], [-34, 24], [-48, 28], [-60, 22],
-    [-38, 44], [-54, 46], [-26, -42], [-28, 38]
+    [-36, 12], [-50, 14], [-64, 8], [-34, 28], [-48, 32], [-60, 26],
+    [-38, 46], [-54, 48], [-26, -42], [-28, 38]
   ];
   treeSpots.forEach(function (spot, idx) {
     var tg = new THREE.Group();
-    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 1.8, 8), trunkMat);
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.8, 8), trunkMat);
     trunk.position.y = 0.9;
     trunk.castShadow = true;
     tg.add(trunk);
@@ -694,15 +715,17 @@ GAME_HTML = r"""
     tg.add(crown);
     tg.position.set(spot[0], 0, spot[1]);
     scene.add(tg);
+    addSolidBox(spot[0], spot[1], 1.1, 1.1);
   });
 
+  // Moedas em locais livres
   var coins = [];
   var coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16);
   var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
   var coinSpots = [
-    [0, -24], [0, 8], [18, -12], [-8, -12],
-    [-42, -10], [-52, 16], [-38, 32],
-    [44, -24], [46, 6], [42, 28], [48, -42]
+    [0, -24], [0, 14], [12, -14], [-12, -14],
+    [-42, -10], [-52, 16], [-38, 34],
+    [44, -24], [46, 12], [42, 28], [48, -42]
   ];
   coinSpots.forEach(function (cs) {
     var cm = new THREE.Mesh(coinGeo, coinMat);
@@ -744,7 +767,6 @@ GAME_HTML = r"""
     });
   }
 
-  // Personagem 3D com rosto, cabelo/boné, tronco, braços e pernas (calça ou shorts)
   var playerGroup = new THREE.Group();
   var skinMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].skin, roughness: 0.5 });
   var hairMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].hair, roughness: 0.75 });
@@ -810,7 +832,6 @@ GAME_HTML = r"""
   var rightArm = leftArm.clone();
   rightArm.position.x = 0.46;
 
-  // Pernas: parte de cima (calça ou shorts) e parte de baixo (canela à mostra quando usa shorts)
   var leftLegGroup = new THREE.Group();
   leftLegGroup.position.set(-0.18, 0.74, 0);
   var leftUpper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.38, 0.28), bottomMat);
@@ -835,6 +856,38 @@ GAME_HTML = r"""
   playerGroup.visible = false;
   scene.add(playerGroup);
 
+  // Resolve colisão circular (raio r) contra caixas sólidas AABB
+  function resolveSolidCollisions(pos, radius) {
+    for (var i = 0; i < solidBoxes.length; i++) {
+      var b = solidBoxes[i];
+      var closestX = Math.max(b.minX, Math.min(pos.x, b.maxX));
+      var closestZ = Math.max(b.minZ, Math.min(pos.z, b.maxZ));
+      var dx = pos.x - closestX;
+      var dz = pos.z - closestZ;
+      var distSq = dx * dx + dz * dz;
+
+      if (distSq < radius * radius) {
+        var dist = Math.sqrt(distSq);
+        if (dist > 0.0001) {
+          var overlap = radius - dist;
+          pos.x += (dx / dist) * overlap;
+          pos.z += (dz / dist) * overlap;
+        } else {
+          // Caso o centro esteja dentro da caixa, empurra para a borda mais próxima
+          var penLeft = Math.abs(pos.x - b.minX);
+          var penRight = Math.abs(b.maxX - pos.x);
+          var penTop = Math.abs(pos.z - b.minZ);
+          var penBottom = Math.abs(b.maxZ - pos.z);
+          var minPen = Math.min(penLeft, penRight, penTop, penBottom);
+          if (minPen === penLeft) pos.x = b.minX - radius;
+          else if (minPen === penRight) pos.x = b.maxX + radius;
+          else if (minPen === penTop) pos.z = b.minZ - radius;
+          else pos.z = b.maxZ + radius;
+        }
+      }
+    }
+  }
+
   var keys = {};
   var inCar = true;
   var activeModal = null;
@@ -851,12 +904,12 @@ GAME_HTML = r"""
   var capEnabled = true;
 
   var carX = 0;
-  var carZ = 4;
+  var carZ = 6;
   var carYaw = Math.PI;
   var carSpeed = 0;
 
   var playerX = 0;
-  var playerZ = 4;
+  var playerZ = 6;
   var playerYaw = Math.PI;
   var walkCycle = 0;
   var lastTime = 0;
@@ -893,7 +946,6 @@ GAME_HTML = r"""
     capLabel.textContent = capEnabled ? "Boné Ativado" : "Sem Boné";
     toggleCapBtn.textContent = capEnabled ? "Tirar Boné" : "Colocar Boné";
 
-    // Se for shorts, canela mostra cor de pele; se for calça, usa cor da calça
     var lowerHex = of.bottomType === "shorts" ? of.skin : of.bottom;
     leftLower.material = new THREE.MeshStandardMaterial({ color: lowerHex, roughness: 0.7 });
     rightLower.material = leftLower.material;
@@ -926,8 +978,10 @@ GAME_HTML = r"""
     if (inCar) {
       inCar = false;
       carSpeed = 0;
-      playerX = carX - 2.1;
-      playerZ = carZ;
+      var exitPos = { x: carX - 2.2, z: carZ };
+      resolveSolidCollisions(exitPos, 0.65);
+      playerX = exitPos.x;
+      playerZ = exitPos.z;
       playerGroup.visible = true;
       playerGroup.position.set(playerX, 0, playerZ);
     } else if (nearCar()) {
@@ -1060,7 +1114,7 @@ GAME_HTML = r"""
       toggleBtn.disabled = !nearCar();
       toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Perto do Carro para entrar";
     }
-    statusHint.textContent = "Região: " + reg + " • Aperte E para sair do carro, R para Roupas e L para Carros.";
+    statusHint.textContent = "Região: " + reg + " • Prédios, lojas e árvores são sólidos • R: Roupas • L: Carros.";
   }
 
   function drawMinimap() {
@@ -1077,10 +1131,12 @@ GAME_HTML = r"""
     mctx.fillStyle = "#0284c7";
     mctx.fillRect(mw * 0.86, 0, mw * 0.14, mh);
     mctx.fillStyle = "#475569";
-    mctx.fillRect(mw * 0.34, mh * 0.28, mw * 0.36, mh * 0.38);
+    mctx.fillRect(mw * 0.34, mh * 0.25, mw * 0.36, mh * 0.42);
+
+    // Ruas principais no minimapa (X=0 e Z=0)
     mctx.fillStyle = "#1e293b";
     mctx.fillRect(mw * 0.47, 0, mw * 0.06, mh);
-    mctx.fillRect(mw * 0.15, mh * 0.42, mw * 0.72, mh * 0.06);
+    mctx.fillRect(0, mh * 0.47, mw * 0.86, mh * 0.06);
 
     function toMap(wx, wz) {
       return { x: ((wx + HALF_W) / WORLD_SIZE) * mw, y: ((wz + HALF_W) / WORLD_SIZE) * mh };
@@ -1190,14 +1246,19 @@ GAME_HTML = r"""
 
       var prevX = carX;
       var prevZ = carZ;
-      carX += Math.sin(carYaw) * carSpeed * sec;
-      carZ += Math.cos(carYaw) * carSpeed * sec;
+      var nextCar = {
+        x: carX + Math.sin(carYaw) * carSpeed * sec,
+        z: carZ + Math.cos(carYaw) * carSpeed * sec
+      };
+      nextCar.x = Math.max(-HALF_W + 4, Math.min(58, nextCar.x));
+      nextCar.z = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, nextCar.z));
 
-      carX = Math.max(-HALF_W + 4, Math.min(58, carX));
-      carZ = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, carZ));
+      resolveSolidCollisions(nextCar, 1.55);
+      carX = nextCar.x;
+      carZ = nextCar.z;
 
       var moved = Math.hypot(carX - prevX, carZ - prevZ);
-      if (moved > 0) {
+      if (moved > 0.02) {
         distance += moved;
         cashAcc += moved;
         while (cashAcc >= 10) {
@@ -1213,14 +1274,17 @@ GAME_HTML = r"""
         playerYaw += turnInput * 2.8 * sec;
       }
 
+      var nextPlayer = { x: playerX, z: playerZ };
       if (forwardInput !== 0) {
-        var pPrevX = playerX;
-        var pPrevZ = playerZ;
-        playerX += Math.sin(playerYaw) * forwardInput * 7.5 * sec;
-        playerZ += Math.cos(playerYaw) * forwardInput * 7.5 * sec;
-        playerX = Math.max(-HALF_W + 3, Math.min(58, playerX));
-        playerZ = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, playerZ));
-        distance += Math.hypot(playerX - pPrevX, playerZ - pPrevZ) * 0.5;
+        nextPlayer.x += Math.sin(playerYaw) * forwardInput * 7.5 * sec;
+        nextPlayer.z += Math.cos(playerYaw) * forwardInput * 7.5 * sec;
+        nextPlayer.x = Math.max(-HALF_W + 3, Math.min(58, nextPlayer.x));
+        nextPlayer.z = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, nextPlayer.z));
+        resolveSolidCollisions(nextPlayer, 0.65);
+
+        distance += Math.hypot(nextPlayer.x - playerX, nextPlayer.z - playerZ) * 0.5;
+        playerX = nextPlayer.x;
+        playerZ = nextPlayer.z;
         walkCycle += sec * 11 * forwardInput;
       } else {
         walkCycle = 0;
@@ -1245,8 +1309,8 @@ GAME_HTML = r"""
       coin.rotation.y += sec * 2.6;
       if (Math.hypot(active.x - coin.position.x, active.z - coin.position.z) < 2.5) {
         money += 20 * cur.moneyMult;
-        coin.position.x = (Math.random() - 0.5) * 95;
-        coin.position.z = (Math.random() - 0.5) * 95;
+        coin.position.x = (Math.random() - 0.5) * 90;
+        coin.position.z = (Math.random() - 0.5) * 90;
       }
     }
 

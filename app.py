@@ -2,16 +2,21 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Jogo da Cobrinha",
-    page_icon="🐍",
+    page_title="Shopping Tycoon",
+    page_icon="🏬",
     layout="centered",
 )
 
 st.markdown(
     """
     <style>
-        .block-container { padding-top: 1.2rem; padding-bottom: 0.8rem; }
-        #MainMenu, footer { visibility: hidden; }
+        .block-container {
+            padding-top: 1.1rem;
+            padding-bottom: 0.8rem;
+        }
+        #MainMenu, footer {
+            visibility: hidden;
+        }
     </style>
     """,
     unsafe_allow_html=True,
@@ -23,444 +28,608 @@ GAME_HTML = """
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Jogo da Cobrinha</title>
+<title>Shopping Tycoon</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
-    margin: 0; padding: 12px; background: #0e1117; color: #f0f2f6;
+    margin: 0;
+    padding: 10px;
+    background: #0e1117;
+    color: #f0f6fc;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    display: flex; flex-direction: column; align-items: center; overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
   }
-  .hud {
-    width: 100%; max-width: 536px; display: flex; justify-content: space-between;
-    align-items: center; gap: 10px; margin-bottom: 10px; padding: 10px 16px;
-    background: #161b22; border: 1px solid #30363d; border-radius: 12px;
-    font-size: 1rem; font-weight: 600;
+  .app-shell {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
-  .score-group { display: flex; align-items: center; gap: 14px; }
-  .badge { display: flex; align-items: center; gap: 5px; }
-  .score-value { color: #58a6ff; font-size: 1.2rem; }
-  .best-value { color: #ffd43b; font-size: 1.2rem; }
-  .stage-wrap {
-    position: relative; width: 100%; max-width: 536px; aspect-ratio: 1 / 1;
-    border-radius: 8px; overflow: hidden; border: 8px solid #578a34;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); background: #578a34;
+  .top-hud {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 10px 12px;
   }
-  canvas { display: block; width: 100%; height: 100%; outline: none; }
-  .overlay {
-    position: absolute; inset: 0; background: rgba(11, 15, 20, 0.86);
-    backdrop-filter: blur(4px); display: none; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center;
-    padding: 20px; gap: 14px;
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
-  .overlay.visible { display: flex; }
-  .overlay h2 { margin: 0; font-size: 2rem; color: #ff6b6b; }
-  .overlay p { margin: 0; font-size: 1.2rem; color: #e6edf3; }
-  .final-score { color: #58a6ff; font-weight: 700; font-size: 1.6rem; }
-  .btn-restart {
-    margin-top: 8px; padding: 12px 28px; font-size: 1rem; font-weight: 600;
-    color: #ffffff; background: linear-gradient(135deg, #1976d2, #2196f3);
-    border: none; border-radius: 10px; cursor: pointer;
+  .stat-label {
+    font-size: 0.75rem;
+    color: #8b949e;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
   }
-  .hint {
-    margin-top: 10px; font-size: 0.85rem; color: #8b949e;
-    text-align: center; max-width: 536px;
+  .stat-val {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .cash { color: #3fb950; }
+  .clients { color: #58a6ff; }
+  .income { color: #ffd43b; }
+  .ticket { color: #a5d6ff; }
+
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid #30363d;
+    background: #111827;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 10px;
+  }
+  @media (max-width: 680px) {
+    .top-hud { grid-template-columns: repeat(2, 1fr); }
+    .controls-grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .panel-title {
+    margin: 0 0 10px 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #e6edf3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ticket-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ticket-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    color: #fff;
+    background: #238636;
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.12); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: #30363d;
+  }
+  .btn-secondary {
+    background: #1f6feb;
+  }
+  .btn-reset {
+    background: #da3633;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+  .subnote {
+    font-size: 0.8rem;
+    color: #8b949e;
+    line-height: 1.35;
+  }
+
+  .upgrades-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 520px) {
+    .upgrades-list { grid-template-columns: 1fr; }
+  }
+  .upg-card {
+    background: #0d1117;
+    border: 1px solid #2b313a;
+    border-radius: 10px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .upg-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .upg-lvl {
+    color: #58a6ff;
+    font-size: 0.78rem;
+  }
+  .upg-desc {
+    font-size: 0.76rem;
+    color: #8b949e;
+  }
+  .upg-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 2px;
+  }
+  .upg-cost {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #3fb950;
   }
 </style>
 </head>
 <body>
-  <div class="hud">
-    <div class="score-group">
-      <div class="badge"><span>Placar:</span><span id="score" class="score-value">0</span></div>
-      <div class="badge"><span>Recorde:</span><span id="bestScore" class="best-value">0</span></div>
+<div class="app-shell">
+  <div class="top-hud">
+    <div class="stat">
+      <span class="stat-label">Caixa</span>
+      <span id="cash" class="stat-val cash">R$ 250</span>
     </div>
-    <div class="badge"><span>Vel.:</span><span id="speedLabel">1.0x</span></div>
-    <div class="badge"><span>Fruta:</span><span id="currentFruit">🍎</span></div>
+    <div class="stat">
+      <span class="stat-label">Clientes no Shopping</span>
+      <span id="clientsCount" class="stat-val clients">0 / 25</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Entrada Atual</span>
+      <span id="ticketDisplay" class="stat-val ticket">R$ 15</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Fluxo / Receita</span>
+      <span id="demandDisplay" class="stat-val income">Alta</span>
+    </div>
   </div>
 
-  <div class="stage-wrap">
-    <canvas id="gameCanvas" width="520" height="520" tabindex="0"></canvas>
-    <div id="gameOverOverlay" class="overlay">
-      <h2>Fim de Jogo</h2>
-      <p>Placar final: <span id="finalScore" class="final-score">0</span></p>
-      <button id="restartBtn" class="btn-restart" type="button">Reiniciar</button>
-    </div>
+  <div class="canvas-box">
+    <canvas id="mallCanvas" width="760" height="428"></canvas>
   </div>
 
-  <div class="hint">
-    Clique na tela se necessário e use as <strong>setas do teclado</strong> (ou W, A, S, D). Cuidado com as bordas!
+  <div class="controls-grid">
+    <div class="panel ticket-box">
+      <div class="panel-title">
+        <span>🎟️ Valor da Entrada</span>
+        <button id="resetBtn" class="btn btn-reset" type="button">Reiniciar</button>
+      </div>
+      <div class="ticket-actions">
+        <button id="decTicket" class="btn btn-secondary" type="button">- R$ 5</button>
+        <strong id="ticketBig" style="font-size: 1.2rem;">R$ 15</strong>
+        <button id="incTicket" class="btn btn-secondary" type="button">+ R$ 5</button>
+      </div>
+      <div id="ticketFeedback" class="subnote">
+        Preço equilibrado: clientes entram com facilidade e pagam boa entrada.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span>🏗️ Melhorias do Shopping</span>
+      </div>
+      <div class="upgrades-list" id="upgradesContainer"></div>
+    </div>
   </div>
+</div>
 
 <script>
 (function () {
-  var canvas = document.getElementById("gameCanvas");
+  var canvas = document.getElementById("mallCanvas");
   var ctx = canvas.getContext("2d");
-  var scoreEl = document.getElementById("score");
-  var bestScoreEl = document.getElementById("bestScore");
-  var speedLabelEl = document.getElementById("speedLabel");
-  var currentFruitEl = document.getElementById("currentFruit");
-  var overlayEl = document.getElementById("gameOverOverlay");
-  var finalScoreEl = document.getElementById("finalScore");
-  var restartBtn = document.getElementById("restartBtn");
+  var W = canvas.width;
+  var H = canvas.height;
 
-  var FRUITS = ["🍎", "🍌", "🍇", "🍓", "🍊", "🍉", "🍒", "🥝"];
-  var STORAGE_KEY = "snake_max_score_v1";
-  var GRID_COUNT = 20;
-  var CELL_SIZE = canvas.width / GRID_COUNT;
-  var INITIAL_INTERVAL = 210;
-  var MIN_INTERVAL = 65;
-  var SPEED_STEP = 9;
+  var cashEl = document.getElementById("cash");
+  var clientsCountEl = document.getElementById("clientsCount");
+  var ticketDisplayEl = document.getElementById("ticketDisplay");
+  var ticketBigEl = document.getElementById("ticketBig");
+  var demandDisplayEl = document.getElementById("demandDisplay");
+  var ticketFeedbackEl = document.getElementById("ticketFeedback");
+  var upgradesContainer = document.getElementById("upgradesContainer");
+  var resetBtn = document.getElementById("resetBtn");
+  var decTicketBtn = document.getElementById("decTicket");
+  var incTicketBtn = document.getElementById("incTicket");
 
-  var bestScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
-  if (!isFinite(bestScore) || bestScore < 0) bestScore = 0;
-
-  var snake = [];
-  var prevSnake = [];
-  var direction = { x: 1, y: 0 };
-  var nextDirection = { x: 1, y: 0 };
-  var fruit = { x: 12, y: 10, emoji: FRUITS[0] };
-  var score = 0;
-  var moveInterval = INITIAL_INTERVAL;
-  var lastTime = 0;
-  var accumulator = 0;
-  var isGameOver = false;
-  var chewTimer = 0;
-  var swallowingBulges = [];
-  var tonguePhase = 0;
-
-  function cloneSnake(arr) {
-    var out = [];
-    for (var i = 0; i < arr.length; i++) {
-      out.push({ x: arr[i].x, y: arr[i].y });
+  var UPGRADE_DEFS = [
+    {
+      id: "marketing",
+      name: "Marketing",
+      desc: "Aumenta a chegada de novos clientes.",
+      baseCost: 80,
+      mult: 1.55
+    },
+    {
+      id: "capacity",
+      name: "Portaria & Espaço",
+      desc: "+10 vagas de clientes no shopping.",
+      baseCost: 110,
+      mult: 1.65
+    },
+    {
+      id: "stores",
+      name: "Lojas & Praça",
+      desc: "Clientes geram mais renda extra por visita.",
+      baseCost: 130,
+      mult: 1.6
+    },
+    {
+      id: "comfort",
+      name: "Conforto VIP",
+      desc: "Público aceita pagar entradas maiores.",
+      baseCost: 150,
+      mult: 1.7
     }
-    return out;
+  ];
+
+  var state = {};
+  var visitors = [];
+  var floatTexts = [];
+  var spawnTimer = 0;
+  var lastTime = 0;
+
+  function formatBRL(val) {
+    return "R$ " + Math.floor(val).toLocaleString("pt-BR");
   }
 
-  function randomFruit(excludeEmoji) {
-    var options = [];
-    for (var i = 0; i < FRUITS.length; i++) {
-      if (FRUITS[i] !== excludeEmoji) options.push(FRUITS[i]);
-    }
-    var emoji = options[Math.floor(Math.random() * options.length)];
-    var x = 0, y = 0, occupied = true;
-    while (occupied) {
-      x = Math.floor(Math.random() * GRID_COUNT);
-      y = Math.floor(Math.random() * GRID_COUNT);
-      occupied = false;
-      for (var j = 0; j < snake.length; j++) {
-        if (snake[j].x === x && snake[j].y === y) {
-          occupied = true;
-          break;
-        }
+  function getMaxCapacity() {
+    return 25 + (state.levels.capacity - 1) * 10;
+  }
+
+  function getMaxComfortableTicket() {
+    return 25 + (state.levels.comfort - 1) * 15;
+  }
+
+  function getStoreBonusPerClient() {
+    return (state.levels.stores - 1) * 3;
+  }
+
+  function getSpawnIntervalMs() {
+    var baseInterval = Math.max(380, 1450 - (state.levels.marketing - 1) * 160);
+    var maxTicket = getMaxComfortableTicket();
+    var ratio = state.ticket / maxTicket;
+
+    if (ratio > 1.35) return 999999; // Caro demais para o nível atual
+    if (ratio > 1.0) return baseInterval * 2.2;
+    if (ratio < 0.5) return baseInterval * 0.72;
+    return baseInterval;
+  }
+
+  function getDemandLabel() {
+    var maxTicket = getMaxComfortableTicket();
+    var ratio = state.ticket / maxTicket;
+    if (ratio > 1.35) return "Muito Alto";
+    if (ratio > 1.0) return "Baixo";
+    if (ratio <= 0.65) return "Explosivo";
+    return "Bom";
+  }
+
+  function getUpgradeCost(def) {
+    var lvl = state.levels[def.id];
+    return Math.round(def.baseCost * Math.pow(def.mult, lvl - 1));
+  }
+
+  function resetState() {
+    state = {
+      cash: 250,
+      ticket: 15,
+      levels: {
+        marketing: 1,
+        capacity: 1,
+        stores: 1,
+        comfort: 1
       }
-    }
-    return { x: x, y: y, emoji: emoji };
+    };
+    visitors = [];
+    floatTexts = [];
+    spawnTimer = 300;
+    lastTime = 0;
+    renderUpgrades();
+    updateHUD();
   }
 
   function updateHUD() {
-    scoreEl.textContent = score;
-    bestScoreEl.textContent = bestScore;
-    speedLabelEl.textContent = (INITIAL_INTERVAL / moveInterval).toFixed(1) + "x";
-    currentFruitEl.textContent = fruit.emoji;
-  }
+    cashEl.textContent = formatBRL(state.cash);
+    clientsCountEl.textContent = visitors.length + " / " + getMaxCapacity();
+    ticketDisplayEl.textContent = formatBRL(state.ticket);
+    ticketBigEl.textContent = formatBRL(state.ticket);
+    demandDisplayEl.textContent = getDemandLabel();
 
-  function resetGame() {
-    score = 0;
-    moveInterval = INITIAL_INTERVAL;
-    isGameOver = false;
-    accumulator = 0;
-    lastTime = 0;
-    chewTimer = 0;
-    swallowingBulges = [];
-    tonguePhase = 0;
-    direction = { x: 1, y: 0 };
-    nextDirection = { x: 1, y: 0 };
-    snake = [{ x: 6, y: 10 }, { x: 5, y: 10 }, { x: 4, y: 10 }];
-    prevSnake = cloneSnake(snake);
-    fruit = randomFruit(null);
-    overlayEl.className = "overlay";
-    updateHUD();
-    canvas.focus();
-  }
-
-  function endGame() {
-    isGameOver = true;
-    finalScoreEl.textContent = score;
-    bestScoreEl.textContent = bestScore;
-    overlayEl.className = "overlay visible";
-  }
-
-  function step() {
-    prevSnake = cloneSnake(snake);
-    direction = { x: nextDirection.x, y: nextDirection.y };
-    var head = snake[0];
-    var newX = head.x + direction.x;
-    var newY = head.y + direction.y;
-
-    if (newX < 0 || newX >= GRID_COUNT || newY < 0 || newY >= GRID_COUNT) {
-      endGame();
-      return;
-    }
-
-    for (var i = 0; i < snake.length; i++) {
-      if (snake[i].x === newX && snake[i].y === newY) {
-        endGame();
-        return;
-      }
-    }
-
-    var ateFruit = (newX === fruit.x && newY === fruit.y);
-    snake.unshift({ x: newX, y: newY });
-
-    if (ateFruit) {
-      score += 1;
-      if (score > bestScore) {
-        bestScore = score;
-        try { localStorage.setItem(STORAGE_KEY, String(bestScore)); } catch (e) {}
-      }
-      moveInterval = Math.max(MIN_INTERVAL, moveInterval - SPEED_STEP);
-      chewTimer = 420;
-      swallowingBulges.push({ pos: 0.4 });
-      fruit = randomFruit(fruit.emoji);
-      updateHUD();
+    var maxTicket = getMaxComfortableTicket();
+    if (state.ticket > maxTicket * 1.35) {
+      ticketFeedbackEl.textContent = "Entrada alta demais para o nível atual: poucos clientes entram. Melhore Conforto VIP ou reduza o preço.";
+    } else if (state.ticket > maxTicket) {
+      ticketFeedbackEl.textContent = "Entrada acima do ideal: cada cliente paga mais, mas o fluxo diminui.";
+    } else if (state.ticket <= maxTicket * 0.65) {
+      ticketFeedbackEl.textContent = "Entrada promocional: atrai muitos clientes! Ideal para encher o shopping e girar lojas.";
     } else {
-      snake.pop();
-      if (prevSnake.length > snake.length) prevSnake.pop();
+      ticketFeedbackEl.textContent = "Preço equilibrado: bom fluxo de clientes e boa receita na entrada.";
+    }
+
+    decTicketBtn.disabled = state.ticket <= 5;
+    incTicketBtn.disabled = state.ticket >= 200;
+
+    for (var i = 0; i < UPGRADE_DEFS.length; i++) {
+      var def = UPGRADE_DEFS[i];
+      var cost = getUpgradeCost(def);
+      var btn = document.getElementById("btn_" + def.id);
+      var lvlEl = document.getElementById("lvl_" + def.id);
+      var costEl = document.getElementById("cost_" + def.id);
+      if (btn && lvlEl && costEl) {
+        lvlEl.textContent = "Nv. " + state.levels[def.id];
+        costEl.textContent = formatBRL(cost);
+        btn.disabled = state.cash < cost;
+      }
     }
   }
 
-  window.addEventListener("keydown", function (e) {
-    var key = e.key;
-    if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" || key === " ") {
-      e.preventDefault();
+  function renderUpgrades() {
+    upgradesContainer.innerHTML = "";
+    for (var i = 0; i < UPGRADE_DEFS.length; i++) {
+      var def = UPGRADE_DEFS[i];
+      var cost = getUpgradeCost(def);
+      var card = document.createElement("div");
+      card.className = "upg-card";
+      card.innerHTML =
+        '<div>' +
+          '<div class="upg-head"><span>' + def.name + '</span><span id="lvl_' + def.id + '" class="upg-lvl">Nv. ' + state.levels[def.id] + '</span></div>' +
+          '<div class="upg-desc">' + def.desc + '</div>' +
+        '</div>' +
+        '<div class="upg-footer">' +
+          '<span id="cost_' + def.id + '" class="upg-cost">' + formatBRL(cost) + '</span>' +
+          '<button id="btn_' + def.id + '" class="btn" type="button">Melhorar</button>' +
+        '</div>';
+      upgradesContainer.appendChild(card);
+
+      (function (upgradeDef) {
+        document.getElementById("btn_" + upgradeDef.id).addEventListener("click", function () {
+          var currentCost = getUpgradeCost(upgradeDef);
+          if (state.cash >= currentCost) {
+            state.cash -= currentCost;
+            state.levels[upgradeDef.id] += 1;
+            updateHUD();
+          }
+        });
+      })(def);
     }
-    if (isGameOver && (key === "Enter" || key === " ")) {
-      resetGame();
-      return;
-    }
-    if ((key === "ArrowUp" || key === "w" || key === "W") && direction.y !== 1) {
-      nextDirection = { x: 0, y: -1 };
-    } else if ((key === "ArrowDown" || key === "s" || key === "S") && direction.y !== -1) {
-      nextDirection = { x: 0, y: 1 };
-    } else if ((key === "ArrowLeft" || key === "a" || key === "A") && direction.x !== 1) {
-      nextDirection = { x: -1, y: 0 };
-    } else if ((key === "ArrowRight" || key === "d" || key === "D") && direction.x !== -1) {
-      nextDirection = { x: 1, y: 0 };
-    }
+  }
+
+  decTicketBtn.addEventListener("click", function () {
+    state.ticket = Math.max(5, state.ticket - 5);
+    updateHUD();
   });
 
-  canvas.addEventListener("click", function () { canvas.focus(); });
-  restartBtn.addEventListener("click", resetGame);
+  incTicketBtn.addEventListener("click", function () {
+    state.ticket = Math.min(200, state.ticket + 5);
+    updateHUD();
+  });
 
-  function drawBackground() {
-    for (var row = 0; row < GRID_COUNT; row++) {
-      for (var col = 0; col < GRID_COUNT; col++) {
-        ctx.fillStyle = ((row + col) % 2 === 0) ? "#aad751" : "#a2d149";
-        ctx.fillRect(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+  resetBtn.addEventListener("click", resetState);
+
+  function spawnVisitor() {
+    var cap = getMaxCapacity();
+    if (visitors.length >= cap) return;
+
+    // Cobra a entrada no momento em que o cliente entra
+    state.cash += state.ticket;
+    var entranceX = W / 2;
+    var entranceY = H - 36;
+
+    floatTexts.push({
+      x: entranceX,
+      y: entranceY - 12,
+      text: "+" + formatBRL(state.ticket),
+      life: 950,
+      color: "#3fb950"
+    });
+
+    var targetX = 95 + Math.random() * (W - 190);
+    var targetY = 125 + Math.random() * (H - 190);
+    var colors = ["#ff7b72", "#79c0ff", "#ffa657", "#d2a8ff", "#7ee787", "#f778ba"];
+
+    visitors.push({
+      x: entranceX,
+      y: entranceY,
+      tx: targetX,
+      ty: targetY,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      stayTimer: 3200 + Math.random() * 3500,
+      shopTimer: 1200,
+      leaving: false
+    });
+
+    updateHUD();
+  }
+
+  function update(dt) {
+    spawnTimer += dt;
+    var interval = getSpawnIntervalMs();
+    if (spawnTimer >= interval) {
+      spawnTimer = 0;
+      spawnVisitor();
+    }
+
+    for (var i = visitors.length - 1; i >= 0; i--) {
+      var v = visitors[i];
+      var dx = v.tx - v.x;
+      var dy = v.ty - v.y;
+      var dist = Math.hypot(dx, dy);
+      var speed = 0.085 * dt;
+
+      if (dist > 2) {
+        v.x += (dx / dist) * Math.min(dist, speed);
+        v.y += (dy / dist) * Math.min(dist, speed);
+      } else if (!v.leaving) {
+        v.stayTimer -= dt;
+        var storeBonus = getStoreBonusPerClient();
+        if (storeBonus > 0) {
+          v.shopTimer -= dt;
+          if (v.shopTimer <= 0) {
+            v.shopTimer = 1800;
+            state.cash += storeBonus;
+            floatTexts.push({
+              x: v.x,
+              y: v.y - 10,
+              text: "+" + formatBRL(storeBonus),
+              life: 800,
+              color: "#ffd43b"
+            });
+            updateHUD();
+          }
+        }
+        if (v.stayTimer <= 0) {
+          v.leaving = true;
+          v.tx = W / 2;
+          v.ty = H + 16;
+        }
+      } else if (v.y >= H + 10) {
+        visitors.splice(i, 1);
+        updateHUD();
+      }
+    }
+
+    for (var f = floatTexts.length - 1; f >= 0; f--) {
+      floatTexts[f].y -= 0.025 * dt;
+      floatTexts[f].life -= dt;
+      if (floatTexts[f].life <= 0) {
+        floatTexts.splice(f, 1);
       }
     }
   }
 
-  function drawHighlightedFruit(now) {
-    var cx = fruit.x * CELL_SIZE + CELL_SIZE / 2;
-    var cy = fruit.y * CELL_SIZE + CELL_SIZE / 2;
-    var pulse = 1 + Math.sin(now * 0.007) * 0.11;
+  function drawMall() {
+    ctx.clearRect(0, 0, W, H);
 
-    ctx.save();
-    ctx.fillStyle = "rgba(20, 45, 10, 0.28)";
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + CELL_SIZE * 0.28, CELL_SIZE * 0.34 * pulse, CELL_SIZE * 0.14, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Piso do shopping
+    ctx.fillStyle = "#1c2536";
+    ctx.fillRect(0, 0, W, H);
 
-    var grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, CELL_SIZE * 0.56 * pulse);
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.45)");
-    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, CELL_SIZE * 0.56 * pulse, 0, Math.PI * 2);
-    ctx.fill();
+    // Corredor central
+    ctx.fillStyle = "#253147";
+    ctx.fillRect(60, 95, W - 120, H - 140);
 
-    ctx.translate(cx, cy);
-    ctx.scale(pulse, pulse);
-    ctx.font = Math.floor(CELL_SIZE * 0.96) + "px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(fruit.emoji, 0, 1);
-    ctx.restore();
-  }
+    // Lojas no topo
+    var shopCount = 4;
+    var shopW = (W - 140) / shopCount;
+    var shopColors = ["#238636", "#1f6feb", "#8957e5", "#9e6a03"];
+    var shopNames = ["Moda", "Tech", "Jogos", "Café"];
 
-  function getDirectionAngle(dir) {
-    if (dir.x === 1) return 0;
-    if (dir.y === 1) return Math.PI / 2;
-    if (dir.x === -1) return Math.PI;
-    return -Math.PI / 2;
-  }
-
-  function getSegmentRadius(index, totalSegments, bulges) {
-    var ratio = index / Math.max(1, totalSegments - 1);
-    var baseRadius = (CELL_SIZE * 0.42) * (1 - ratio * 0.36);
-    var bulgeBoost = 0;
-    for (var i = 0; i < bulges.length; i++) {
-      var dist = Math.abs(bulges[i].pos - index);
-      if (dist < 1.35) {
-        var bell = Math.cos((dist / 1.35) * (Math.PI / 2));
-        bulgeBoost = Math.max(bulgeBoost, bell * (CELL_SIZE * 0.2));
-      }
-    }
-    return baseRadius + bulgeBoost;
-  }
-
-  function drawSnake(delta, now) {
-    var alpha = isGameOver ? 1 : Math.min(1, accumulator / moveInterval);
-
-    if (!isGameOver) {
-      if (chewTimer > 0) chewTimer = Math.max(0, chewTimer - delta);
-      tonguePhase += delta * 0.008;
-      var maxIdx = Math.max(1, snake.length - 1);
-      var speedInSegments = (delta / moveInterval) * 1.35;
-      for (var b = swallowingBulges.length - 1; b >= 0; b--) {
-        swallowingBulges[b].pos += speedInSegments;
-        if (swallowingBulges[b].pos > maxIdx + 0.4) swallowingBulges.splice(b, 1);
-      }
-    }
-
-    var points = [];
-    for (var i = 0; i < snake.length; i++) {
-      var seg = snake[i];
-      var prev = prevSnake[i] || seg;
-      points.push({
-        x: (prev.x + (seg.x - prev.x) * alpha) * CELL_SIZE + CELL_SIZE / 2,
-        y: (prev.y + (seg.y - prev.y) * alpha) * CELL_SIZE + CELL_SIZE / 2
-      });
-    }
-
-    var headPt = points[0];
-    var fruitCenterX = fruit.x * CELL_SIZE + CELL_SIZE / 2;
-    var fruitCenterY = fruit.y * CELL_SIZE + CELL_SIZE / 2;
-    var distToFruitCells = Math.hypot(headPt.x - fruitCenterX, headPt.y - fruitCenterY) / CELL_SIZE;
-    var nearFruit = !isGameOver && distToFruitCells <= 2.25;
-
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "rgba(10, 35, 65, 0.22)";
-    ctx.lineWidth = CELL_SIZE * 0.82;
-    ctx.beginPath();
-    for (var j = 0; j < points.length; j++) {
-      if (j === 0) ctx.moveTo(points[j].x, points[j].y + 4);
-      else ctx.lineTo(points[j].x, points[j].y + 4);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    for (var k = points.length - 1; k >= 1; k--) {
-      var p1 = points[k];
-      var p2 = points[k - 1];
-      var r1 = getSegmentRadius(k, points.length, swallowingBulges);
-      var r2 = getSegmentRadius(k - 1, points.length, swallowingBulges);
-      ctx.strokeStyle = "#1e88e5";
-      ctx.lineWidth = ((r1 + r2) * 0.5) * 2;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.stroke();
-    }
-
-    if (points.length > 1) {
-      var tail = points[points.length - 1];
-      var tailRadius = getSegmentRadius(points.length - 1, points.length, swallowingBulges);
-      ctx.fillStyle = "#1e88e5";
-      ctx.beginPath();
-      ctx.arc(tail.x, tail.y, tailRadius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    var angle = getDirectionAngle(direction);
-    var chewOffset = chewTimer > 0 ? Math.sin(now * 0.045) * 2.2 : 0;
-    var mouthOpenAmount = nearFruit ? 1 : (chewTimer > 0 ? Math.max(0, Math.sin(now * 0.045)) * 0.55 : 0);
-
-    ctx.save();
-    ctx.translate(headPt.x, headPt.y);
-    ctx.rotate(angle);
-
-    if (!nearFruit && chewTimer === 0 && Math.sin(tonguePhase) > 0.35) {
-      var tongueLen = 6 + Math.sin(tonguePhase * 2) * 3;
-      ctx.strokeStyle = "#ff4d6d";
+    for (var s = 0; s < shopCount; s++) {
+      var sx = 70 + s * shopW;
+      var sy = 20;
+      var activeShop = s < state.levels.stores + 1;
+      ctx.fillStyle = activeShop ? "#161b22" : "#11151c";
+      ctx.fillRect(sx + 4, sy, shopW - 8, 66);
+      ctx.strokeStyle = activeShop ? shopColors[s % shopColors.length] : "#30363d";
       ctx.lineWidth = 2;
+      ctx.strokeRect(sx + 4, sy, shopW - 8, 66);
+
+      ctx.fillStyle = activeShop ? "#f0f6fc" : "#6e7681";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        activeShop ? shopNames[s] + " (Nv." + state.levels.stores + ")" : shopNames[s] + " (Bloqueada)",
+        sx + shopW / 2,
+        sy + 36
+      );
+    }
+
+    // Portaria na parte inferior
+    var gateW = 130;
+    var gateX = W / 2 - gateW / 2;
+    ctx.fillStyle = "#161b22";
+    ctx.fillRect(gateX, H - 44, gateW, 44);
+    ctx.strokeStyle = "#58a6ff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(gateX, H - 44, gateW, 44);
+
+    ctx.fillStyle = "#a5d6ff";
+    ctx.font = "bold 12px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("PORTARIA • " + formatBRL(state.ticket), W / 2, H - 18);
+
+    // Clientes
+    for (var i = 0; i < visitors.length; i++) {
+      var v = visitors[i];
+      ctx.fillStyle = v.color;
       ctx.beginPath();
-      ctx.moveTo(CELL_SIZE * 0.36, 0);
-      ctx.lineTo(CELL_SIZE * 0.36 + tongueLen, 0);
-      ctx.lineTo(CELL_SIZE * 0.36 + tongueLen + 3.5, -3);
-      ctx.moveTo(CELL_SIZE * 0.36 + tongueLen, 0);
-      ctx.lineTo(CELL_SIZE * 0.36 + tongueLen + 3.5, 3);
+      ctx.arc(v.x, v.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#0d1117";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
-    if (mouthOpenAmount > 0.05) {
-      ctx.fillStyle = "#8e1b2c";
-      ctx.beginPath();
-      ctx.moveTo(CELL_SIZE * 0.12, -2);
-      ctx.lineTo(CELL_SIZE * 0.48, -4.5 * mouthOpenAmount);
-      ctx.lineTo(CELL_SIZE * 0.48, 5.5 * mouthOpenAmount);
-      ctx.lineTo(CELL_SIZE * 0.12, 3);
-      ctx.closePath();
-      ctx.fill();
+    // Valores flutuantes (+R$)
+    for (var f = 0; f < floatTexts.length; f++) {
+      var ft = floatTexts[f];
+      ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / 950));
+      ctx.fillStyle = ft.color;
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x, ft.y);
     }
-
-    var headW = CELL_SIZE * 0.47 + chewOffset * 0.35;
-    var headH = CELL_SIZE * 0.42 - chewOffset * 0.3;
-    ctx.fillStyle = "#1976d2";
-    ctx.beginPath();
-    ctx.ellipse(0, chewOffset * 0.25, headW, headH, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    var eyeX = CELL_SIZE * 0.12;
-    var eyeRadius = 3.5;
-    var sides = [-1, 1];
-    for (var s = 0; s < sides.length; s++) {
-      var ey = sides[s] * CELL_SIZE * 0.21;
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(eyeX, ey, eyeRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#0b0f14";
-      ctx.beginPath();
-      ctx.arc(eyeX + 1.1, ey, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(eyeX + 1.6, ey - 0.8, 0.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
-  function gameLoop(timestamp) {
-    if (!lastTime) lastTime = timestamp;
-    var delta = timestamp - lastTime;
-    lastTime = timestamp;
-    if (!isGameOver) {
-      accumulator += delta;
-      while (accumulator >= moveInterval) {
-        step();
-        accumulator -= moveInterval;
-        if (isGameOver) break;
-      }
-    }
-    drawBackground();
-    drawHighlightedFruit(timestamp);
-    drawSnake(delta, timestamp);
-    requestAnimationFrame(gameLoop);
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    var dt = Math.min(60, now - lastTime);
+    lastTime = now;
+    update(dt);
+    drawMall();
+    requestAnimationFrame(loop);
   }
 
-  resetGame();
-  requestAnimationFrame(gameLoop);
+  resetState();
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
 </html>
 """
 
-components.html(GAME_HTML, height=705, scrolling=False)
+components.html(GAME_HTML, height=760, scrolling=False)

@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Pista de Corrida, Roupas & Carros",
-    page_icon="🏁",
+    page_title="Mundo 3D • Circuito Completo com Ponte",
+    page_icon="🌉",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Pista de Corrida, Roupas & Carros</title>
+<title>Mundo 3D • Circuito Completo com Ponte</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -301,12 +301,12 @@ GAME_HTML = r"""
       <div class="minimap-legend">
         <span>🏪 Carros</span>
         <span>👔 Roupas</span>
-        <span>🏁 Pista</span>
+        <span>🌉 Circuito</span>
       </div>
     </div>
 
     <div id="promptBanner" class="prompt-banner">
-      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até a pista para correr ou até as lojas!
+      <strong>Setas (↑↓←→):</strong> mover/virar • <strong>Mouse:</strong> câmera • <strong>E:</strong> sair/entrar • Vá até o circuito/ponte para correr!
     </div>
 
     <!-- Loja de Carros e Tuning -->
@@ -374,9 +374,9 @@ GAME_HTML = r"""
   </div>
 
   <div class="bar">
-    <div class="hint" id="statusHint">Vá até a Pista de Corrida (sul do mapa) para desafiar 2 bots do seu nível!</div>
+    <div class="hint" id="statusHint">Vá até a pista ao redor do mapa (ou perto da ponte) para iniciar uma corrida!</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button id="startRaceBtn" class="btn btn-pink" type="button" disabled>Iniciar Corrida (Pista)</button>
+      <button id="startRaceBtn" class="btn btn-pink" type="button" disabled>Iniciar Corrida</button>
       <button id="toggleBtn" class="btn" type="button">Sair do Carro (E)</button>
       <button id="openClothShopBtn" class="btn btn-purple" type="button" disabled>Loja de Roupas (Longe)</button>
       <button id="openCarShopBtn" class="btn btn-amber" type="button" disabled>Loja de Carros (Longe)</button>
@@ -390,19 +390,46 @@ GAME_HTML = r"""
   var HALF_W = WORLD_SIZE / 2;
   var SHOP_INTERACT_DIST = 9.5;
 
-  var CAR_SHOP_POS = { x: 17, z: -24 };
-  var CLOTH_SHOP_POS = { x: -17, z: -24 };
+  var CAR_SHOP_POS = { x: 16, z: -24 };
+  var CLOTH_SHOP_POS = { x: -16, z: -24 };
 
-  // Pista de corrida oval na parte sul/sudoeste do mapa
-  var TRACK_CENTER = { x: -12, z: 46 };
-  var TRACK_RX = 24;
-  var TRACK_RZ = 14;
-  var TRACK_START = { x: -12, z: 32 };
+  // Circuito grande que contorna o mapa e passa por uma ponte sobre a água a leste
+  var CIRCUIT_WAYPOINTS = [
+    { x: 0, z: 56 },
+    { x: 34, z: 56 },
+    { x: 66, z: 42 },
+    { x: 70, z: 12 },   // Ponte sobre a água (norte/sul na costa)
+    { x: 70, z: -18 },  // Ponte sobre a água
+    { x: 58, z: -56 },
+    { x: 18, z: -60 },
+    { x: -24, z: -60 },
+    { x: -62, z: -52 },
+    { x: -64, z: -12 },
+    { x: -64, z: 34 },
+    { x: -42, z: 56 }
+  ];
+
+  // Trecho da ponte fica entre os índices de segmento 2..4 (região leste sobre a água)
+  function getCircuitHeightAt(x, z) {
+    // Eleva suavemente próximo ao canal/ponte (X entre 56 e 74, Z entre -26 e 20)
+    var dx = 0;
+    if (x < 56) dx = 56 - x;
+    else if (x > 74) dx = x - 74;
+
+    var dz = 0;
+    if (z < -26) dz = -26 - z;
+    else if (z > 20) dz = z - 20;
+
+    var distBridgeZone = Math.hypot(dx, dz);
+    if (distBridgeZone >= 12) return 0;
+    var t = 1 - distBridgeZone / 12;
+    return t * t * (3 - 2 * t) * 1.65;
+  }
 
   var CAR_CATALOG = [
-    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 22, moneyMult: 1, level: 1, w: 1.9, h: 0.72, l: 3.7, cabinL: 1.9, color: 0xe63946, style: "hatch" },
-    { id: "sport", name: "Esportivo GT", price: 320, baseSpeed: 31, moneyMult: 2, level: 2, w: 2.05, h: 0.58, l: 4.2, cabinL: 1.8, color: 0x0ea5e9, style: "sport" },
-    { id: "super", name: "Supercarro V12", price: 750, baseSpeed: 40, moneyMult: 3, level: 3, w: 2.15, h: 0.5, l: 4.5, cabinL: 1.6, color: 0xfacc15, style: "super" }
+    { id: "hatch", name: "Hatch Urbano", price: 0, baseSpeed: 24, moneyMult: 1, level: 1, w: 1.9, h: 0.72, l: 3.7, cabinL: 1.9, color: 0xe63946, style: "hatch" },
+    { id: "sport", name: "Esportivo GT", price: 320, baseSpeed: 34, moneyMult: 2, level: 2, w: 2.05, h: 0.58, l: 4.2, cabinL: 1.8, color: 0x0ea5e9, style: "sport" },
+    { id: "super", name: "Supercarro V12", price: 750, baseSpeed: 44, moneyMult: 3, level: 3, w: 2.15, h: 0.5, l: 4.5, cabinL: 1.6, color: 0xfacc15, style: "super" }
   ];
 
   var PAINTS = [
@@ -561,11 +588,11 @@ GAME_HTML = r"""
 
   var scene = new THREE.Scene();
   scene.background = new THREE.Color(0x69b5e8);
-  scene.fog = new THREE.Fog(0x7cc4f0, 55, 165);
+  scene.fog = new THREE.Fog(0x7cc4f0, 65, 190);
 
   var width = stage.clientWidth || 860;
   var height = stage.clientHeight || 475;
-  var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 260);
+  var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 280);
 
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(width, height);
@@ -592,7 +619,7 @@ GAME_HTML = r"""
   scene.add(ground);
 
   var cityPlaza = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 64),
+    new THREE.PlaneGeometry(54, 56),
     new THREE.MeshStandardMaterial({ color: 0x526071, roughness: 0.85 })
   );
   cityPlaza.rotation.x = -Math.PI / 2;
@@ -602,73 +629,120 @@ GAME_HTML = r"""
 
   var roadTex = makeAsphaltTexture();
   var roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
-  var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 145), roadMat);
+  var mainRoadNS = new THREE.Mesh(new THREE.PlaneGeometry(9, 110), roadMat);
   mainRoadNS.rotation.x = -Math.PI / 2;
-  mainRoadNS.position.set(0, 0.02, 0);
+  mainRoadNS.position.set(0, 0.02, -4);
   mainRoadNS.receiveShadow = true;
   scene.add(mainRoadNS);
 
-  var mainRoadEW = new THREE.Mesh(new THREE.PlaneGeometry(130, 9), roadMat);
+  var mainRoadEW = new THREE.Mesh(new THREE.PlaneGeometry(110, 8.5), roadMat);
   mainRoadEW.rotation.x = -Math.PI / 2;
   mainRoadEW.position.set(0, 0.02, 0);
   mainRoadEW.receiveShadow = true;
   scene.add(mainRoadEW);
 
-  // Pista de corrida oval visual
-  var trackSegments = 48;
-  var trackMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 });
-  var curbMatA = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 });
-  var curbMatB = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
-
-  for (var s = 0; s < trackSegments; s++) {
-    var a0 = (s / trackSegments) * Math.PI * 2;
-    var a1 = ((s + 1) / trackSegments) * Math.PI * 2;
-    var x0 = TRACK_CENTER.x + Math.cos(a0) * TRACK_RX;
-    var z0 = TRACK_CENTER.z + Math.sin(a0) * TRACK_RZ;
-    var x1 = TRACK_CENTER.x + Math.cos(a1) * TRACK_RX;
-    var z1 = TRACK_CENTER.z + Math.sin(a1) * TRACK_RZ;
-    var mx = (x0 + x1) / 2;
-    var mz = (z0 + z1) / 2;
-    var segLen = Math.hypot(x1 - x0, z1 - z0) + 0.6;
-    var ang = Math.atan2(x1 - x0, z1 - z0);
-
-    var seg = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.06, segLen), trackMat);
-    seg.position.set(mx, 0.03, mz);
-    seg.rotation.y = ang;
-    seg.receiveShadow = true;
-    scene.add(seg);
-
-    var curb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, segLen * 0.85), s % 2 === 0 ? curbMatA : curbMatB);
-    curb.position.set(mx + Math.cos(ang) * 4.25, 0.05, mz - Math.sin(ang) * 4.25);
-    curb.rotation.y = ang;
-    scene.add(curb);
-  }
-
-  // Faixa de largada
-  var startLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.0, 1.4),
-    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-  );
-  startLine.rotation.x = -Math.PI / 2;
-  startLine.position.set(TRACK_START.x, 0.07, TRACK_START.z);
-  scene.add(startLine);
-
   var sand = new THREE.Mesh(
-    new THREE.PlaneGeometry(48, WORLD_SIZE),
+    new THREE.PlaneGeometry(36, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ map: makeSandTexture(), roughness: 0.9 })
   );
   sand.rotation.x = -Math.PI / 2;
-  sand.position.set(56, 0.0, 0);
+  sand.position.set(52, 0.0, 0);
   sand.receiveShadow = true;
   scene.add(sand);
 
   var ocean = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, WORLD_SIZE),
+    new THREE.PlaneGeometry(36, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.25 })
   );
   ocean.rotation.x = -Math.PI / 2;
-  ocean.position.set(68, 0.03, 0);
+  ocean.position.set(72, 0.03, 0);
   scene.add(ocean);
+
+  // Construção do circuito grande + ponte elevada
+  var trackMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.8 });
+  var bridgeDeckMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.55, metalness: 0.2 });
+  var railMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+  var pillarMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
+  var curbMatA = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 });
+  var curbMatB = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 });
+
+  var sampledPoints = [];
+  var stepsPerSeg = 14;
+  for (var i = 0; i < CIRCUIT_WAYPOINTS.length; i++) {
+    var pA = CIRCUIT_WAYPOINTS[i];
+    var pB = CIRCUIT_WAYPOINTS[(i + 1) % CIRCUIT_WAYPOINTS.length];
+    for (var s = 0; s < stepsPerSeg; s++) {
+      var t = s / stepsPerSeg;
+      var px = pA.x + (pB.x - pA.x) * t;
+      var pz = pA.z + (pB.z - pA.z) * t;
+      sampledPoints.push({ x: px, y: getCircuitHeightAt(px, pz), z: pz });
+    }
+  }
+
+  for (var k = 0; k < sampledPoints.length; k++) {
+    var pt0 = sampledPoints[k];
+    var pt1 = sampledPoints[(k + 1) % sampledPoints.length];
+    var mx = (pt0.x + pt1.x) / 2;
+    var my = (pt0.y + pt1.y) / 2;
+    var mz = (pt0.z + pt1.z) / 2;
+    var segLen = Math.hypot(pt1.x - pt0.x, pt1.z - pt0.z) + 0.55;
+    var ang = Math.atan2(pt1.x - pt0.x, pt1.z - pt0.z);
+    var pitch = -Math.atan2(pt1.y - pt0.y, Math.hypot(pt1.x - pt0.x, pt1.z - pt0.z));
+
+    var isBridge = my > 0.25;
+    var segMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(8.6, isBridge ? 0.28 : 0.08, segLen),
+      isBridge ? bridgeDeckMat : trackMat
+    );
+    segMesh.position.set(mx, my + 0.04, mz);
+    segMesh.rotation.order = "YXZ";
+    segMesh.rotation.y = ang;
+    segMesh.rotation.x = pitch;
+    segMesh.receiveShadow = true;
+    scene.add(segMesh);
+
+    if (isBridge) {
+      // Muretas laterais da ponte
+      var leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, segLen), railMat);
+      leftRail.position.set(mx - Math.cos(ang) * 4.2, my + 0.45, mz + Math.sin(ang) * 4.2);
+      leftRail.rotation.order = "YXZ";
+      leftRail.rotation.y = ang;
+      leftRail.rotation.x = pitch;
+
+      var rightRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, segLen), railMat);
+      rightRail.position.set(mx + Math.cos(ang) * 4.2, my + 0.45, mz - Math.sin(ang) * 4.2);
+      rightRail.rotation.order = "YXZ";
+      rightRail.rotation.y = ang;
+      rightRail.rotation.x = pitch;
+      scene.add(leftRail, rightRail);
+
+      // Pilares de sustentação da ponte a cada 3 segmentos
+      if (k % 3 === 0 && my > 0.55) {
+        var pillarH = my + 0.1;
+        var pillar = new THREE.Mesh(new THREE.BoxGeometry(1.1, pillarH, 1.1), pillarMat);
+        pillar.position.set(mx, pillarH / 2 - 0.05, mz);
+        scene.add(pillar);
+      }
+    } else {
+      var curb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.12, segLen * 0.82), k % 2 === 0 ? curbMatA : curbMatB);
+      curb.position.set(mx + Math.cos(ang) * 4.4, my + 0.06, mz - Math.sin(ang) * 4.4);
+      curb.rotation.y = ang;
+      scene.add(curb);
+    }
+  }
+
+  // Faixa de largada no início do circuito
+  var startPt = sampledPoints[0];
+  var nextStartPt = sampledPoints[1];
+  var startAng = Math.atan2(nextStartPt.x - startPt.x, nextStartPt.z - startPt.z);
+  var startLine = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.2, 1.5),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+  );
+  startLine.rotation.x = -Math.PI / 2;
+  startLine.rotation.z = -startAng;
+  startLine.position.set(startPt.x, startPt.y + 0.1, startPt.z);
+  scene.add(startLine);
 
   var solidBoxes = [];
   function addSolidBox(cx, cz, w, d) {
@@ -693,10 +767,10 @@ GAME_HTML = r"""
 
   var bColors = ["#334155", "#475569", "#2c4c6e", "#4a3b5c"];
   var buildingCoords = [
-    [-17, -40, 8, 12, 8],
-    [17, -40, 8, 11, 8],
-    [-22, 16, 8, 10, 7],
-    [22, 16, 8, 9, 7]
+    [-16, -38, 8, 12, 8],
+    [16, -38, 8, 11, 8],
+    [-20, 16, 8, 10, 7],
+    [20, 16, 8, 9, 7]
   ];
   buildingCoords.forEach(function (bc, idx) {
     var h = bc[3];
@@ -774,8 +848,8 @@ GAME_HTML = r"""
   var crownMatA = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85 });
   var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
   var treeSpots = [
-    [-34, -45], [-44, -36], [-56, -48], [-32, -22], [-48, -18], [-62, -26],
-    [-36, 12], [-50, 14], [-64, 8], [-46, 46], [-58, 52], [-26, -42]
+    [-36, -34], [-48, -28], [-38, -14], [-50, -8],
+    [-38, 14], [-50, 22], [-36, 36], [-24, -36]
   ];
   treeSpots.forEach(function (spot, idx) {
     var tg = new THREE.Group();
@@ -797,12 +871,12 @@ GAME_HTML = r"""
   var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
   var coinSpots = [
     [0, -24], [0, 14], [12, -14], [-12, -14],
-    [-42, -10], [-52, 16], [44, -24], [46, 12], [42, 28], [48, -42]
+    [-42, -10], [-46, 16], [34, 56], [70, -4], [42, -40]
   ];
   coinSpots.forEach(function (cs) {
     var cm = new THREE.Mesh(coinGeo, coinMat);
     cm.rotation.z = Math.PI / 2;
-    cm.position.set(cs[0], 0.75, cs[1]);
+    cm.position.set(cs[0], getCircuitHeightAt(cs[0], cs[1]) + 0.75, cs[1]);
     scene.add(cm);
     coins.push(cm);
   });
@@ -1009,6 +1083,7 @@ GAME_HTML = r"""
 
   var carX = 0;
   var carZ = 6;
+  var carY = 0;
   var carYaw = Math.PI;
   var carSpeed = 0;
 
@@ -1018,13 +1093,14 @@ GAME_HTML = r"""
   var walkCycle = 0;
   var lastTime = 0;
 
-  // Estado da corrida com 2 bots nivelados
   var raceActive = false;
-  var raceProgress = 0; // voltas completadas + fração
-  var lastTrackAngle = null;
+  var raceProgress = 0;
+  var lastNearestIdx = 0;
+  var totalSamples = sampledPoints.length;
+
   var bots = [
-    { name: "Bot Alpha", angle: -Math.PI / 2, laps: 0, speedRad: 0.78, mesh: bot1Mesh, laneOffset: -1.4 },
-    { name: "Bot Beta", angle: -Math.PI / 2, laps: 0, speedRad: 0.72, mesh: bot2Mesh, laneOffset: 1.4 }
+    { name: "Bot Alpha", idxFloat: 0, speedSamplesPerSec: 15, mesh: bot1Mesh, offset: -1.4 },
+    { name: "Bot Beta", idxFloat: 0, speedSamplesPerSec: 13.8, mesh: bot2Mesh, offset: 1.4 }
   ];
 
   var camYaw = 0;
@@ -1081,7 +1157,7 @@ GAME_HTML = r"""
   }
 
   function getRegionName(x, z) {
-    if (Math.hypot(x - TRACK_CENTER.x, z - TRACK_CENTER.z) < 28) return "Pista de Corrida";
+    if (x >= 56 && x <= 74 && z >= -26 && z <= 20) return "Ponte do Circuito";
     if (x < -25) return "Floresta";
     if (x > 34) return "Praia";
     return "Cidade";
@@ -1101,40 +1177,59 @@ GAME_HTML = r"""
     return Math.hypot(p.x - CLOTH_SHOP_POS.x, p.z - CLOTH_SHOP_POS.z) <= SHOP_INTERACT_DIST;
   }
 
-  function isNearRaceTrack() {
+  function isNearCircuit() {
     var p = getActivePos();
-    return Math.hypot(p.x - TRACK_CENTER.x, p.z - TRACK_CENTER.z) <= 30;
+    for (var i = 0; i < sampledPoints.length; i += 4) {
+      if (Math.hypot(p.x - sampledPoints[i].x, p.z - sampledPoints[i].z) <= 13) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function findNearestCircuitIndex(x, z) {
+    var bestIdx = 0;
+    var bestD = Infinity;
+    for (var i = 0; i < sampledPoints.length; i++) {
+      var d = Math.hypot(x - sampledPoints[i].x, z - sampledPoints[i].z);
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
   }
 
   function startRace() {
-    if (!isNearRaceTrack() || raceActive) return;
+    if (!isNearCircuit() || raceActive) return;
     if (!inCar) {
       inCar = true;
       playerGroup.visible = false;
     }
 
     var lvl = getPlayerLevel();
-    carX = TRACK_START.x;
-    carZ = TRACK_START.z;
-    carYaw = Math.PI / 2;
+    var p0 = sampledPoints[0];
+    var p1 = sampledPoints[1];
+    carX = p0.x;
+    carZ = p0.z;
+    carY = p0.y;
+    carYaw = Math.atan2(p1.x - p0.x, p1.z - p0.z);
     carSpeed = 0;
+
     raceActive = true;
     raceProgress = 0;
-    lastTrackAngle = -Math.PI / 2;
+    lastNearestIdx = 0;
 
-    // Bots nivelados com base no nível do jogador (ligeira variação entre bot 1 e bot 2)
-    var baseBotRad = 0.66 + lvl * 0.14;
-    bots[0].angle = -Math.PI / 2;
-    bots[0].laps = 0;
-    bots[0].speedRad = baseBotRad * 1.03;
+    var baseSpeed = 12.5 + lvl * 2.8;
+    bots[0].idxFloat = 0;
+    bots[0].speedSamplesPerSec = baseSpeed * 1.03;
     bots[0].mesh.visible = true;
 
-    bots[1].angle = -Math.PI / 2;
-    bots[1].laps = 0;
-    bots[1].speedRad = baseBotRad * 0.96;
+    bots[1].idxFloat = 0;
+    bots[1].speedSamplesPerSec = baseSpeed * 0.95;
     bots[1].mesh.visible = true;
 
-    promptBanner.innerHTML = "<strong>CORRIDA (1 VOLTA):</strong> Complete a volta oval à frente dos 2 bots para ganhar dinheiro!";
+    promptBanner.innerHTML = "<strong>CIRCUITO COM PONTE:</strong> Complete 1 volta inteira passando pela ponte à frente dos 2 bots!";
     updateHUD();
   }
 
@@ -1144,19 +1239,19 @@ GAME_HTML = r"""
     bots[1].mesh.visible = false;
 
     var playerScore = raceProgress;
-    var b1Score = bots[0].laps + ((bots[0].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
-    var b2Score = bots[1].laps + ((bots[1].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+    var b1Score = bots[0].idxFloat / totalSamples;
+    var b2Score = bots[1].idxFloat / totalSamples;
 
     var rank = 1;
     if (b1Score > playerScore) rank++;
     if (b2Score > playerScore) rank++;
 
     var lvl = getPlayerLevel();
-    var prize = rank === 1 ? Math.round(180 * lvl) : (rank === 2 ? Math.round(100 * lvl) : Math.round(50 * lvl));
+    var prize = rank === 1 ? Math.round(240 * lvl) : (rank === 2 ? Math.round(130 * lvl) : Math.round(70 * lvl));
     money += prize;
 
     promptBanner.innerHTML =
-      "<strong>Fim da Corrida!</strong> Você ficou em <strong>" + rank + "º lugar</strong> e ganhou <strong>" + formatBRL(prize) + "</strong>!";
+      "<strong>Corrida Finalizada!</strong> Você ficou em <strong>" + rank + "º lugar</strong> e ganhou <strong>" + formatBRL(prize) + "</strong>!";
     updateHUD();
   }
 
@@ -1170,7 +1265,7 @@ GAME_HTML = r"""
       playerX = exitPos.x;
       playerZ = exitPos.z;
       playerGroup.visible = true;
-      playerGroup.position.set(playerX, 0, playerZ);
+      playerGroup.position.set(playerX, getCircuitHeightAt(playerX, playerZ), playerZ);
     } else if (nearCar()) {
       inCar = true;
       playerGroup.visible = false;
@@ -1295,7 +1390,7 @@ GAME_HTML = r"""
     var reg = getRegionName(pos.x, pos.z);
     var nearC = isNearCarShop();
     var nearR = isNearClothShop();
-    var nearT = isNearRaceTrack();
+    var nearT = isNearCircuit();
 
     moneyEl.textContent = formatBRL(money);
     distEl.textContent = Math.floor(distance) + " m";
@@ -1306,8 +1401,8 @@ GAME_HTML = r"""
     if (raceActive) {
       var posRank = 1;
       var pProg = raceProgress;
-      var b1P = bots[0].laps + ((bots[0].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
-      var b2P = bots[1].laps + ((bots[1].angle + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+      var b1P = bots[0].idxFloat / totalSamples;
+      var b2P = bots[1].idxFloat / totalSamples;
       if (b1P > pProg) posRank++;
       if (b2P > pProg) posRank++;
       raceEl.textContent = posRank + "º (" + Math.min(100, Math.floor(raceProgress * 100)) + "%)";
@@ -1316,7 +1411,7 @@ GAME_HTML = r"""
     }
 
     startRaceBtn.disabled = !nearT || raceActive;
-    startRaceBtn.textContent = raceActive ? "Corrida em Andamento" : (nearT ? "Iniciar Corrida" : "Vá até a Pista");
+    startRaceBtn.textContent = raceActive ? "Corrida em Andamento" : (nearT ? "Iniciar Corrida" : "Vá até o Circuito");
 
     if (inCar) {
       toggleBtn.disabled = raceActive;
@@ -1333,15 +1428,15 @@ GAME_HTML = r"""
     openClothShopBtn.textContent = nearR ? "Entrar na Loja de Roupas" : "Loja de Roupas (Longe)";
 
     if (raceActive) {
-      statusHint.textContent = "Corrida ativa contra 2 bots nivelados! Complete 1 volta na pista.";
+      statusHint.textContent = "Corrida ativa no circuito com ponte contra 2 bots nivelados!";
     } else if (nearT) {
-      statusHint.textContent = "Você está na Pista de Corrida! Clique em Iniciar Corrida para enfrentar 2 bots.";
+      statusHint.textContent = "Você está no Circuito! Clique em Iniciar Corrida para correr pela ponte contra 2 bots.";
     } else if (nearC) {
       statusHint.textContent = "Você está perto da Loja de Carros! Clique no botão para abrir.";
     } else if (nearR) {
       statusHint.textContent = "Você está perto da Loja de Roupas! Clique no botão para abrir.";
     } else {
-      statusHint.textContent = "Região: " + reg + " • Vá até a pista para correr ou até as lojas para comprar.";
+      statusHint.textContent = "Região: " + reg + " • Vá até o circuito/ponte para correr ou até as lojas.";
     }
   }
 
@@ -1355,26 +1450,30 @@ GAME_HTML = r"""
     mctx.fillStyle = "#1b5e20";
     mctx.fillRect(0, 0, mw * 0.34, mh);
     mctx.fillStyle = "#e6c280";
-    mctx.fillRect(mw * 0.7, 0, mw * 0.16, mh);
+    mctx.fillRect(mw * 0.65, 0, mw * 0.13, mh);
     mctx.fillStyle = "#0284c7";
-    mctx.fillRect(mw * 0.86, 0, mw * 0.14, mh);
+    mctx.fillRect(mw * 0.78, 0, mw * 0.22, mh);
     mctx.fillStyle = "#475569";
-    mctx.fillRect(mw * 0.34, mh * 0.25, mw * 0.36, mh * 0.42);
+    mctx.fillRect(mw * 0.34, mh * 0.25, mw * 0.31, mh * 0.42);
 
     mctx.fillStyle = "#1e293b";
     mctx.fillRect(mw * 0.47, 0, mw * 0.06, mh);
-    mctx.fillRect(0, mh * 0.47, mw * 0.86, mh * 0.06);
+    mctx.fillRect(0, mh * 0.47, mw * 0.78, mh * 0.06);
 
     function toMap(wx, wz) {
       return { x: ((wx + HALF_W) / WORLD_SIZE) * mw, y: ((wz + HALF_W) / WORLD_SIZE) * mh };
     }
 
-    // Pista no minimapa
-    var tm = toMap(TRACK_CENTER.x, TRACK_CENTER.z);
+    // Circuito grande no minimapa
     mctx.strokeStyle = "#f472b6";
-    mctx.lineWidth = 3;
+    mctx.lineWidth = 2.6;
     mctx.beginPath();
-    mctx.ellipse(tm.x, tm.y, (TRACK_RX / WORLD_SIZE) * mw, (TRACK_RZ / WORLD_SIZE) * mh, 0, 0, Math.PI * 2);
+    CIRCUIT_WAYPOINTS.forEach(function (wp, i) {
+      var mp = toMap(wp.x, wp.z);
+      if (i === 0) mctx.moveTo(mp.x, mp.y);
+      else mctx.lineTo(mp.x, mp.y);
+    });
+    mctx.closePath();
     mctx.stroke();
 
     var csm = toMap(CAR_SHOP_POS.x, CAR_SHOP_POS.z);
@@ -1476,7 +1575,7 @@ GAME_HTML = r"""
 
     if (inCar) {
       var maxSpd = cur.baseSpeed + (motorLevel - 1) * 5;
-      var accel = 22 + (motorLevel - 1) * 4;
+      var accel = 24 + (motorLevel - 1) * 4;
 
       if (up) carSpeed = Math.min(maxSpd, carSpeed + accel * sec);
       else if (down) carSpeed = Math.max(-10, carSpeed - accel * 1.15 * sec);
@@ -1494,12 +1593,13 @@ GAME_HTML = r"""
         x: carX + Math.sin(carYaw) * carSpeed * sec,
         z: carZ + Math.cos(carYaw) * carSpeed * sec
       };
-      nextCar.x = Math.max(-HALF_W + 4, Math.min(58, nextCar.x));
+      nextCar.x = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, nextCar.x));
       nextCar.z = Math.max(-HALF_W + 4, Math.min(HALF_W - 4, nextCar.z));
 
       resolveSolidCollisions(nextCar, 1.55);
       carX = nextCar.x;
       carZ = nextCar.z;
+      carY = getCircuitHeightAt(carX, carZ);
 
       var moved = Math.hypot(carX - prevX, carZ - prevZ);
       if (moved > 0.02) {
@@ -1512,32 +1612,30 @@ GAME_HTML = r"""
       }
 
       if (raceActive) {
-        var ang = Math.atan2(carZ - TRACK_CENTER.z, carX - TRACK_CENTER.x);
-        if (lastTrackAngle !== null) {
-          var diff = ang - lastTrackAngle;
-          if (diff < -Math.PI) diff += Math.PI * 2;
-          if (diff > Math.PI) diff -= Math.PI * 2;
-          if (diff > 0) {
-            raceProgress += diff / (Math.PI * 2);
-          }
+        var nearestIdx = findNearestCircuitIndex(carX, carZ);
+        var deltaIdx = nearestIdx - lastNearestIdx;
+        if (deltaIdx < -totalSamples / 2) deltaIdx += totalSamples;
+        if (deltaIdx > totalSamples / 2) deltaIdx -= totalSamples;
+        if (deltaIdx > 0) {
+          raceProgress += deltaIdx / totalSamples;
         }
-        lastTrackAngle = ang;
+        lastNearestIdx = nearestIdx;
 
         bots.forEach(function (b) {
-          var prevA = b.angle;
-          b.angle += b.speedRad * sec;
-          if (prevA < Math.PI / 2 && b.angle >= Math.PI / 2) {
-            b.laps += 1;
-          }
-          var rx = TRACK_RX + b.laneOffset;
-          var rz = TRACK_RZ + b.laneOffset * 0.65;
-          var bx = TRACK_CENTER.x + Math.cos(b.angle) * rx;
-          var bz = TRACK_CENTER.z + Math.sin(b.angle) * rz;
-          var nextX = TRACK_CENTER.x + Math.cos(b.angle + 0.05) * rx;
-          var nextZ = TRACK_CENTER.z + Math.sin(b.angle + 0.05) * rz;
+          b.idxFloat += b.speedSamplesPerSec * sec;
+          var idx0 = Math.floor(b.idxFloat) % totalSamples;
+          var idx1 = (idx0 + 1) % totalSamples;
+          var frac = b.idxFloat - Math.floor(b.idxFloat);
 
-          b.mesh.position.set(bx, 0, bz);
-          b.mesh.rotation.y = Math.atan2(nextX - bx, nextZ - bz);
+          var ptA = sampledPoints[idx0];
+          var ptB = sampledPoints[idx1];
+          var bx = ptA.x + (ptB.x - ptA.x) * frac;
+          var bz = ptA.z + (ptB.z - ptA.z) * frac;
+          var by = ptA.y + (ptB.y - ptA.y) * frac;
+
+          var yawB = Math.atan2(ptB.x - ptA.x, ptB.z - ptA.z);
+          b.mesh.position.set(bx + Math.cos(yawB) * b.offset, by, bz - Math.sin(yawB) * b.offset);
+          b.mesh.rotation.y = yawB;
         });
 
         if (raceProgress >= 1.0) {
@@ -1556,7 +1654,7 @@ GAME_HTML = r"""
       if (forwardInput !== 0) {
         nextPlayer.x += Math.sin(playerYaw) * forwardInput * 7.5 * sec;
         nextPlayer.z += Math.cos(playerYaw) * forwardInput * 7.5 * sec;
-        nextPlayer.x = Math.max(-HALF_W + 3, Math.min(58, nextPlayer.x));
+        nextPlayer.x = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, nextPlayer.x));
         nextPlayer.z = Math.max(-HALF_W + 3, Math.min(HALF_W - 3, nextPlayer.z));
         resolveSolidCollisions(nextPlayer, 0.65);
 
@@ -1574,30 +1672,32 @@ GAME_HTML = r"""
       leftArm.rotation.x = -swing * 0.7;
       rightArm.rotation.x = swing * 0.7;
 
-      playerGroup.position.set(playerX, 0, playerZ);
+      playerGroup.position.set(playerX, getCircuitHeightAt(playerX, playerZ), playerZ);
       playerGroup.rotation.y = playerYaw;
     }
 
-    carGroup.position.set(carX, 0, carZ);
+    carGroup.position.set(carX, carY, carZ);
     carGroup.rotation.y = carYaw;
 
     var active = getActivePos();
     for (var c = 0; c < coins.length; c++) {
       var coin = coins[c];
       coin.rotation.y += sec * 2.6;
-      if (Math.hypot(active.x - coin.position.x, active.z - coin.position.z) < 2.5) {
+      if (Math.hypot(active.x - coin.position.x, active.z - coin.position.z) < 2.6) {
         money += 20 * cur.moneyMult;
-        coin.position.x = (Math.random() - 0.5) * 90;
-        coin.position.z = (Math.random() - 0.5) * 90;
+        var nx = (Math.random() - 0.5) * 90;
+        var nz = (Math.random() - 0.5) * 90;
+        coin.position.set(nx, getCircuitHeightAt(nx, nz) + 0.75, nz);
       }
     }
 
     var focusX = inCar ? carX : playerX;
+    var focusY = inCar ? carY : getCircuitHeightAt(playerX, playerZ);
     var focusZ = inCar ? carZ : playerZ;
     var targetYaw = inCar ? (carYaw + camYaw) : (playerYaw + camYaw);
     var distNow = inCar ? camDist : 6.8;
     var horizDist = Math.cos(camPitch) * distNow;
-    var vertDist = Math.sin(camPitch) * distNow + (inCar ? 1.2 : 1.5);
+    var vertDist = focusY + Math.sin(camPitch) * distNow + (inCar ? 1.2 : 1.5);
 
     var desiredX = focusX - Math.sin(targetYaw) * horizDist;
     var desiredZ = focusZ - Math.cos(targetYaw) * horizDist;
@@ -1605,7 +1705,7 @@ GAME_HTML = r"""
     camera.position.x += (desiredX - camera.position.x) * Math.min(1, sec * 10);
     camera.position.y += (Math.max(1.2, vertDist) - camera.position.y) * Math.min(1, sec * 10);
     camera.position.z += (desiredZ - camera.position.z) * Math.min(1, sec * 10);
-    camera.lookAt(focusX, inCar ? 1.15 : 1.45, focusZ);
+    camera.lookAt(focusX, focusY + (inCar ? 1.15 : 1.45), focusZ);
 
     updateHUD();
     drawMinimap();

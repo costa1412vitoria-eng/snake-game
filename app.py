@@ -2,8 +2,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Mundo 3D • Personagem, Roupas & Carros",
-    page_icon="👕",
+    page_title="Mundo 3D • Loja de Roupas e Carros",
+    page_icon="👔",
     layout="centered",
 )
 
@@ -28,7 +28,7 @@ GAME_HTML = r"""
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Mundo 3D • Personagem, Roupas & Carros</title>
+<title>Mundo 3D • Loja de Roupas e Carros</title>
 <style>
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -43,7 +43,7 @@ GAME_HTML = r"""
   }
   .shell {
     width: 100%;
-    max-width: 860px;
+    max-width: 880px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -68,7 +68,7 @@ GAME_HTML = r"""
   .stage-box {
     position: relative;
     width: 100%;
-    height: 465px;
+    height: 475px;
     border-radius: 12px;
     overflow: hidden;
     border: 2px solid #30363d;
@@ -102,14 +102,14 @@ GAME_HTML = r"""
   }
   canvas.minimap-canvas {
     display: block;
-    width: 152px;
-    height: 152px;
+    width: 146px;
+    height: 146px;
     border-radius: 6px;
     background: #0f172a;
   }
   .minimap-legend {
     margin-top: 4px;
-    font-size: 0.65rem;
+    font-size: 0.64rem;
     color: #94a3b8;
     display: flex;
     justify-content: space-between;
@@ -132,12 +132,12 @@ GAME_HTML = r"""
   .modal-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(9, 13, 22, 0.9);
+    background: rgba(9, 13, 22, 0.92);
     backdrop-filter: blur(5px);
     display: none;
     flex-direction: column;
     justify-content: space-between;
-    padding: 16px;
+    padding: 14px;
     z-index: 12;
   }
   .modal-overlay.open { display: flex; }
@@ -148,24 +148,60 @@ GAME_HTML = r"""
     border-bottom: 1px solid #30363d;
     padding-bottom: 8px;
   }
-  .modal-header h3 { margin: 0; font-size: 1.15rem; color: #38bdf8; }
+  .modal-header h3 { margin: 0; font-size: 1.12rem; color: #38bdf8; }
   .modal-grid {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 12px;
-    margin: 10px 0;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 10px;
+    margin: 8px 0;
     overflow-y: auto;
   }
   .card {
     background: #161b22;
     border: 1px solid #30363d;
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 10px;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .card h4 { margin: 0; font-size: 0.92rem; }
+  .card h4 { margin: 0; font-size: 0.9rem; }
+
+  .outfit-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .outfit-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0d1117;
+    border: 1px solid #2b313a;
+    border-radius: 9px;
+    padding: 7px 9px;
+  }
+  .outfit-thumb {
+    width: 50px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 7px;
+    background: #161f2e;
+    border: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .outfit-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+  }
+  .item-name { font-weight: 700; font-size: 0.83rem; }
+  .item-sub { font-size: 0.71rem; color: #8b949e; }
+
   .item-row {
     display: flex;
     justify-content: space-between;
@@ -177,8 +213,6 @@ GAME_HTML = r"""
     gap: 8px;
   }
   .item-info { display: flex; flex-direction: column; gap: 2px; }
-  .item-name { font-weight: 700; font-size: 0.86rem; }
-  .item-sub { font-size: 0.73rem; color: #8b949e; }
   .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .swatch {
     width: 26px;
@@ -203,10 +237,10 @@ GAME_HTML = r"""
   .hint { font-size: 0.79rem; color: #8b949e; }
   .btn {
     border: none;
-    border-radius: 8px;
-    padding: 8px 12px;
+    border-radius: 7px;
+    padding: 6px 10px;
     font-weight: 600;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     cursor: pointer;
     color: #fff;
     background: #1f6feb;
@@ -218,10 +252,11 @@ GAME_HTML = r"""
   .btn-purple { background: #7c3aed; }
   .btn-red { background: #da3633; }
 
-  @media (max-width: 680px) {
+  @media (max-width: 720px) {
     .hud { grid-template-columns: repeat(2, 1fr); }
     .modal-grid { grid-template-columns: 1fr; }
-    .stage-box { height: 400px; }
+    .outfit-list { grid-template-columns: 1fr; }
+    .stage-box { height: 420px; }
   }
 </style>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -231,7 +266,7 @@ GAME_HTML = r"""
   <div class="hud">
     <div class="stat">
       <span class="label">Dinheiro</span>
-      <span id="moneyEl" class="val money">R$ 150</span>
+      <span id="moneyEl" class="val money">R$ 200</span>
     </div>
     <div class="stat">
       <span class="label">Distância</span>
@@ -253,10 +288,10 @@ GAME_HTML = r"""
         <span>MAPA</span>
         <span id="modeMini" style="color:#ffd43b;">CARRO</span>
       </div>
-      <canvas id="minimapCanvas" class="minimap-canvas" width="152" height="152"></canvas>
+      <canvas id="minimapCanvas" class="minimap-canvas" width="146" height="146"></canvas>
       <div class="minimap-legend">
         <span>🏪 Carros</span>
-        <span>👕 Roupas</span>
+        <span>👔 Roupas</span>
         <span>🏖️ Praia</span>
       </div>
     </div>
@@ -291,40 +326,40 @@ GAME_HTML = r"""
           </div>
         </div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:#8b949e;">
-        <span>Saldo: <strong id="carShopMoney" style="color:#3fb950;">R$ 150</strong></span>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#8b949e;">
+        <span>Saldo: <strong id="carShopMoney" style="color:#3fb950;">R$ 200</strong></span>
         <span>Loja de Carros fixa no mapa</span>
       </div>
     </div>
 
-    <!-- Loja de Roupas / Skins do Personagem -->
+    <!-- Loja de Roupas com modelos básicos e imagem ao lado -->
     <div id="clothShopOverlay" class="modal-overlay">
       <div class="modal-header">
-        <h3>👕 Loja de Roupas & Skins</h3>
+        <h3>👔 Loja de Roupas Básicas</h3>
         <button id="closeClothShopBtn" class="btn btn-red" type="button">Fechar (Esc)</button>
       </div>
       <div class="modal-grid">
         <div class="card">
-          <h4>🧥 Skins / Conjuntos do Personagem</h4>
-          <div id="skinsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <h4>🧥 Modelos de Roupa (com preview ao lado)</h4>
+          <div class="outfit-list" id="outfitsList"></div>
         </div>
         <div class="card">
-          <h4>🧢 Boné / Estilo Extra</h4>
+          <h4>🧢 Acessório na Cabeça</h4>
           <div class="item-row">
             <div class="item-info">
-              <span class="item-name" id="capLabel">Boné Esportivo</span>
-              <span class="item-sub">Adiciona boné na cabeça do personagem</span>
+              <span class="item-name" id="capLabel">Boné Ativado</span>
+              <span class="item-sub">Exibe ou oculta o boné</span>
             </div>
-            <button id="toggleCapBtn" class="btn btn-purple" type="button">Ativado</button>
+            <button id="toggleCapBtn" class="btn btn-purple" type="button">Tirar Boné</button>
           </div>
-          <div class="item-sub" style="margin-top:4px;">
-            Dica: aperte <strong>E</strong> para sair do carro e ver seu personagem de perto andando pela cidade, floresta ou praia!
+          <div class="item-sub">
+            Modelos incluídos: <strong>Terno</strong>, <strong>Praia</strong>, <strong>Calça</strong> e <strong>Shorts</strong>. Aperte <strong>E</strong> para sair do carro e ver seu personagem!
           </div>
         </div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:#8b949e;">
-        <span>Saldo: <strong id="clothShopMoney" style="color:#3fb950;">R$ 150</strong></span>
-        <span>As skins mudam roupa, calça e cabelo do personagem</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#8b949e;">
+        <span>Saldo: <strong id="clothShopMoney" style="color:#3fb950;">R$ 200</strong></span>
+        <span>Troque de roupa a qualquer momento após comprar</span>
       </div>
     </div>
   </div>
@@ -361,48 +396,92 @@ GAME_HTML = r"""
     { name: "Branco", hex: 0xf8fafc, css: "#f8fafc" }
   ];
 
-  var SKIN_CATALOG = [
+  // 4 modelos básicos: Terno, Praia, Calça e Shorts
+  var OUTFIT_CATALOG = [
     {
-      id: "casual",
-      name: "Estilo Urbano Azul",
+      id: "calca",
+      name: "Básico com Calça",
+      tag: "Camiseta + Calça",
       price: 0,
+      bottomType: "pants",
       skin: 0xf5cfa0,
       hair: 0x2b1b12,
-      shirt: 0x0284c7,
-      pants: 0x1e293b,
+      top: 0x0284c7,
+      bottom: 0x1e293b,
       cap: 0x38bdf8
     },
     {
-      id: "runner",
-      name: "Esportivo Neon",
-      price: 120,
+      id: "terno",
+      name: "Terno Clássico",
+      tag: "Paletó + Calça Social",
+      price: 160,
+      bottomType: "pants",
+      skin: 0xf5cfa0,
+      hair: 0x1f2937,
+      top: 0x1e293b,
+      bottom: 0x0f172a,
+      cap: 0x475569
+    },
+    {
+      id: "praia",
+      name: "Roupa de Praia",
+      tag: "Regata + Shorts Praia",
+      price: 110,
+      bottomType: "shorts",
+      skin: 0xd49a6a,
+      hair: 0x3b2314,
+      top: 0xf97316,
+      bottom: 0x06b6d4,
+      cap: 0xfef08a
+    },
+    {
+      id: "shorts",
+      name: "Básico com Shorts",
+      tag: "Camiseta + Shorts",
+      price: 80,
+      bottomType: "shorts",
       skin: 0xe0ac69,
       hair: 0x111827,
-      shirt: 0x16a34a,
-      pants: 0x0f172a,
+      top: 0x16a34a,
+      bottom: 0x334155,
       cap: 0x4ade80
-    },
-    {
-      id: "vip",
-      name: "VIP Dourado & Roxo",
-      price: 260,
-      skin: 0xfde2c4,
-      hair: 0x4a2c18,
-      shirt: 0x7c3aed,
-      pants: 0x18181b,
-      cap: 0xfacc15
-    },
-    {
-      id: "beach",
-      name: "Praia & Verão",
-      price: 180,
-      skin: 0xc68642,
-      hair: 0x1f2937,
-      shirt: 0xf97316,
-      pants: 0x2563eb,
-      cap: 0xfef08a
     }
   ];
+
+  function createOutfitSVG(item) {
+    var skinCss = "#" + item.skin.toString(16).padStart(6, "0");
+    var hairCss = "#" + item.hair.toString(16).padStart(6, "0");
+    var topCss = "#" + item.top.toString(16).padStart(6, "0");
+    var botCss = "#" + item.bottom.toString(16).padStart(6, "0");
+    var isSuit = item.id === "terno";
+    var isShorts = item.bottomType === "shorts";
+
+    var bottomSvg = isShorts
+      ? '<rect x="17" y="40" width="7" height="10" rx="2" fill="' + botCss + '"/>' +
+        '<rect x="26" y="40" width="7" height="10" rx="2" fill="' + botCss + '"/>' +
+        '<rect x="17" y="50" width="7" height="10" rx="2" fill="' + skinCss + '"/>' +
+        '<rect x="26" y="50" width="7" height="10" rx="2" fill="' + skinCss + '"/>'
+      : '<rect x="17" y="40" width="7" height="20" rx="2" fill="' + botCss + '"/>' +
+        '<rect x="26" y="40" width="7" height="20" rx="2" fill="' + botCss + '"/>';
+
+    var tieSvg = isSuit
+      ? '<polygon points="25,23 22.5,27 25,38 27.5,27" fill="#ef4444"/>'
+      : '';
+
+    return (
+      '<svg width="46" height="62" viewBox="0 0 50 64" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect x="18" y="5" width="14" height="14" rx="3" fill="' + skinCss + '"/>' +
+        '<rect x="18" y="4" width="14" height="4" rx="2" fill="' + hairCss + '"/>' +
+        '<circle cx="22" cy="12" r="1.4" fill="#0f172a"/>' +
+        '<circle cx="28" cy="12" r="1.4" fill="#0f172a"/>' +
+        '<rect x="16" y="21" width="18" height="19" rx="3" fill="' + topCss + '"/>' +
+        tieSvg +
+        '<rect x="10" y="22" width="5" height="16" rx="2" fill="' + skinCss + '"/>' +
+        '<rect x="35" y="22" width="5" height="16" rx="2" fill="' + skinCss + '"/>' +
+        bottomSvg +
+      '</svg>'
+    );
+  }
 
   var stage = document.getElementById("stage");
   var minimapCanvas = document.getElementById("minimapCanvas");
@@ -428,7 +507,7 @@ GAME_HTML = r"""
   var openClothShopBtn = document.getElementById("openClothShopBtn");
   var closeClothShopBtn = document.getElementById("closeClothShopBtn");
   var clothShopOverlay = document.getElementById("clothShopOverlay");
-  var skinsListEl = document.getElementById("skinsList");
+  var outfitsListEl = document.getElementById("outfitsList");
   var toggleCapBtn = document.getElementById("toggleCapBtn");
   var capLabel = document.getElementById("capLabel");
   var clothShopMoney = document.getElementById("clothShopMoney");
@@ -438,8 +517,8 @@ GAME_HTML = r"""
   scene.background = new THREE.Color(0x69b5e8);
   scene.fog = new THREE.Fog(0x7cc4f0, 55, 165);
 
-  var width = stage.clientWidth || 840;
-  var height = stage.clientHeight || 465;
+  var width = stage.clientWidth || 860;
+  var height = stage.clientHeight || 475;
   var camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 260);
 
   var renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -457,7 +536,6 @@ GAME_HTML = r"""
   sun.shadow.mapSize.height = 1024;
   scene.add(sun);
 
-  // Terreno
   var ground = new THREE.Mesh(
     new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0x3f8c3e, roughness: 0.92 })
@@ -489,7 +567,6 @@ GAME_HTML = r"""
   mainRoadEW.receiveShadow = true;
   scene.add(mainRoadEW);
 
-  // Praia
   var sand = new THREE.Mesh(
     new THREE.PlaneGeometry(48, WORLD_SIZE),
     new THREE.MeshStandardMaterial({ color: 0xf3d59b, roughness: 0.9 })
@@ -555,58 +632,48 @@ GAME_HTML = r"""
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(text, 256, 50);
-    var m = new THREE.Mesh(
+    return new THREE.Mesh(
       new THREE.PlaneGeometry(8.2, 1.5),
       new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })
     );
-    return m;
   }
 
-  // Loja de Carros fixa (direita da cidade)
   var carShopGroup = new THREE.Group();
   var cPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.22, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
   cPad.position.y = 0.11;
   cPad.receiveShadow = true;
   carShopGroup.add(cPad);
-
   var cHall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.6, 7.8), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
   cHall.position.set(0, 1.9, -0.4);
   cHall.castShadow = true;
   carShopGroup.add(cHall);
-
   var cTrim = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.4, 8.0), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 }));
   cTrim.position.set(0, 3.8, -0.4);
   carShopGroup.add(cTrim);
-
   var cSign = makeSignBoard("LOJA DE CARROS", "#0f172a", "#facc15");
   cSign.position.set(0, 4.7, 3.45);
   carShopGroup.add(cSign);
   carShopGroup.position.set(CAR_SHOP_POS.x, 0, CAR_SHOP_POS.z);
   scene.add(carShopGroup);
 
-  // Loja de Roupas fixa (esquerda da cidade)
   var clothShopGroup = new THREE.Group();
   var rPad = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.22, 11.5), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.75 }));
   rPad.position.y = 0.11;
   rPad.receiveShadow = true;
   clothShopGroup.add(rPad);
-
   var rHall = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.6, 7.8), new THREE.MeshStandardMaterial({ color: 0x2e1065, roughness: 0.45 }));
   rHall.position.set(0, 1.9, -0.4);
   rHall.castShadow = true;
   clothShopGroup.add(rHall);
-
   var rTrim = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.4, 8.0), new THREE.MeshStandardMaterial({ color: 0xa855f7, roughness: 0.35 }));
   rTrim.position.set(0, 3.8, -0.4);
   clothShopGroup.add(rTrim);
-
   var rSign = makeSignBoard("LOJA DE ROUPAS", "#1e1b4b", "#c084fc");
   rSign.position.set(0, 4.7, 3.45);
   clothShopGroup.add(rSign);
   clothShopGroup.position.set(CLOTH_SHOP_POS.x, 0, CLOTH_SHOP_POS.z);
   scene.add(clothShopGroup);
 
-  // Floresta
   var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
   var crownMatA = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.85 });
   var crownMatB = new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.85 });
@@ -621,17 +688,14 @@ GAME_HTML = r"""
     trunk.position.y = 0.9;
     trunk.castShadow = true;
     tg.add(trunk);
-
     var crown = new THREE.Mesh(new THREE.ConeGeometry(1.85, 3.8, 8), idx % 2 === 0 ? crownMatA : crownMatB);
     crown.position.y = 3.4;
     crown.castShadow = true;
     tg.add(crown);
-
     tg.position.set(spot[0], 0, spot[1]);
     scene.add(tg);
   });
 
-  // Moedas
   var coins = [];
   var coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 16);
   var coinMat = new THREE.MeshStandardMaterial({ color: 0xffd43b, metalness: 0.55, roughness: 0.25 });
@@ -648,7 +712,6 @@ GAME_HTML = r"""
     coins.push(cm);
   });
 
-  // Carro 3D
   var carGroup = new THREE.Group();
   var carBodyMat = new THREE.MeshStandardMaterial({ color: CAR_CATALOG[0].color, roughness: 0.3, metalness: 0.35 });
   scene.add(carGroup);
@@ -681,43 +744,37 @@ GAME_HTML = r"""
     });
   }
 
-  // Personagem 3D detalhado (com rosto, cabelo/boné, tronco, braços e pernas)
+  // Personagem 3D com rosto, cabelo/boné, tronco, braços e pernas (calça ou shorts)
   var playerGroup = new THREE.Group();
-  var skinMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].skin, roughness: 0.5 });
-  var hairMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].hair, roughness: 0.75 });
-  var shirtMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].shirt, roughness: 0.6 });
-  var pantsMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].pants, roughness: 0.7 });
-  var capMat = new THREE.MeshStandardMaterial({ color: SKIN_CATALOG[0].cap, roughness: 0.45 });
+  var skinMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].skin, roughness: 0.5 });
+  var hairMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].hair, roughness: 0.75 });
+  var topMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].top, roughness: 0.6 });
+  var bottomMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].bottom, roughness: 0.7 });
+  var capMat = new THREE.MeshStandardMaterial({ color: OUTFIT_CATALOG[0].cap, roughness: 0.45 });
 
-  // Tronco (camiseta)
-  var torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.76, 0.38), shirtMat);
+  var torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.76, 0.38), topMat);
   torsoMesh.position.y = 1.12;
   torsoMesh.castShadow = true;
   playerGroup.add(torsoMesh);
 
-  // Cabeça
   var headGroup = new THREE.Group();
   headGroup.position.set(0, 1.82, 0);
   var headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), skinMat);
   headMesh.castShadow = true;
   headGroup.add(headMesh);
 
-  // Cabelo na parte superior/traseira
   var hairMesh = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.2, 0.59), hairMat);
   hairMesh.position.set(0, 0.24, -0.02);
   headGroup.add(hairMesh);
 
-  // Boné (opcional na loja de roupas)
   var capGroup = new THREE.Group();
   var capTop = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.16, 0.58), capMat);
   capTop.position.set(0, 0.33, -0.02);
-  capGroup.add(capTop);
   var capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.06, 0.28), capMat);
   capBrim.position.set(0, 0.27, 0.34);
-  capGroup.add(capBrim);
+  capGroup.add(capTop, capBrim);
   headGroup.add(capGroup);
 
-  // Rosto: olhos, sobrancelhas, nariz e boca (frente em +Z)
   var eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   var pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
   var browMat = new THREE.MeshBasicMaterial({ color: 0x1f2937 });
@@ -747,29 +804,41 @@ GAME_HTML = r"""
   headGroup.add(leftEyeW, rightEyeW, leftPupil, rightPupil, leftBrow, rightBrow, noseMesh, mouthMesh);
   playerGroup.add(headGroup);
 
-  // Braços
   var leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.24), skinMat);
   leftArm.position.set(-0.46, 1.12, 0);
   leftArm.castShadow = true;
   var rightArm = leftArm.clone();
   rightArm.position.x = 0.46;
 
-  // Pernas (calça)
-  var leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 0.28), pantsMat);
-  leftLeg.position.set(-0.18, 0.38, 0);
-  leftLeg.castShadow = true;
-  var rightLeg = leftLeg.clone();
-  rightLeg.position.x = 0.18;
+  // Pernas: parte de cima (calça ou shorts) e parte de baixo (canela à mostra quando usa shorts)
+  var leftLegGroup = new THREE.Group();
+  leftLegGroup.position.set(-0.18, 0.74, 0);
+  var leftUpper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.38, 0.28), bottomMat);
+  leftUpper.position.y = -0.19;
+  leftUpper.castShadow = true;
+  var leftLower = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.26), bottomMat);
+  leftLower.position.y = -0.55;
+  leftLower.castShadow = true;
+  leftLegGroup.add(leftUpper, leftLower);
 
-  playerGroup.add(leftArm, rightArm, leftLeg, rightLeg);
+  var rightLegGroup = new THREE.Group();
+  rightLegGroup.position.set(0.18, 0.74, 0);
+  var rightUpper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.38, 0.28), bottomMat);
+  rightUpper.position.y = -0.19;
+  rightUpper.castShadow = true;
+  var rightLower = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.26), bottomMat);
+  rightLower.position.y = -0.55;
+  rightLower.castShadow = true;
+  rightLegGroup.add(rightUpper, rightLower);
+
+  playerGroup.add(leftArm, rightArm, leftLegGroup, rightLegGroup);
   playerGroup.visible = false;
   scene.add(playerGroup);
 
-  // Estado
   var keys = {};
   var inCar = true;
-  var activeModal = null; // null | "car" | "cloth"
-  var money = 150;
+  var activeModal = null;
+  var money = 200;
   var distance = 0;
   var cashAcc = 0;
   var motorLevel = 1;
@@ -777,8 +846,8 @@ GAME_HTML = r"""
   var currentCarId = "hatch";
   var currentPaint = CAR_CATALOG[0].color;
 
-  var ownedSkins = { casual: true, runner: false, vip: false, beach: false };
-  var currentSkinId = "casual";
+  var ownedOutfits = { calca: true, terno: false, praia: false, shorts: false };
+  var currentOutfitId = "calca";
   var capEnabled = true;
 
   var carX = 0;
@@ -792,7 +861,6 @@ GAME_HTML = r"""
   var walkCycle = 0;
   var lastTime = 0;
 
-  // Câmera no mouse
   var camYaw = 0;
   var camPitch = 0.34;
   var camDist = 10.5;
@@ -807,23 +875,28 @@ GAME_HTML = r"""
     return CAR_CATALOG[0];
   }
 
-  function getCurrentSkin() {
-    for (var i = 0; i < SKIN_CATALOG.length; i++) {
-      if (SKIN_CATALOG[i].id === currentSkinId) return SKIN_CATALOG[i];
+  function getCurrentOutfit() {
+    for (var i = 0; i < OUTFIT_CATALOG.length; i++) {
+      if (OUTFIT_CATALOG[i].id === currentOutfitId) return OUTFIT_CATALOG[i];
     }
-    return SKIN_CATALOG[0];
+    return OUTFIT_CATALOG[0];
   }
 
-  function applySkinVisuals() {
-    var sk = getCurrentSkin();
-    skinMat.color.setHex(sk.skin);
-    hairMat.color.setHex(sk.hair);
-    shirtMat.color.setHex(sk.shirt);
-    pantsMat.color.setHex(sk.pants);
-    capMat.color.setHex(sk.cap);
+  function applyOutfitVisuals() {
+    var of = getCurrentOutfit();
+    skinMat.color.setHex(of.skin);
+    hairMat.color.setHex(of.hair);
+    topMat.color.setHex(of.top);
+    bottomMat.color.setHex(of.bottom);
+    capMat.color.setHex(of.cap);
     capGroup.visible = capEnabled;
     capLabel.textContent = capEnabled ? "Boné Ativado" : "Sem Boné";
     toggleCapBtn.textContent = capEnabled ? "Tirar Boné" : "Colocar Boné";
+
+    // Se for shorts, canela mostra cor de pele; se for calça, usa cor da calça
+    var lowerHex = of.bottomType === "shorts" ? of.skin : of.bottom;
+    leftLower.material = new THREE.MeshStandardMaterial({ color: lowerHex, roughness: 0.7 });
+    rightLower.material = leftLower.material;
   }
 
   function formatBRL(v) {
@@ -919,37 +992,38 @@ GAME_HTML = r"""
 
   function renderClothShop() {
     clothShopMoney.textContent = formatBRL(money);
-    applySkinVisuals();
+    applyOutfitVisuals();
 
-    skinsListEl.innerHTML = "";
-    SKIN_CATALOG.forEach(function (sk) {
-      var owned = !!ownedSkins[sk.id];
-      var equipped = currentSkinId === sk.id;
-      var row = document.createElement("div");
-      row.className = "item-row";
-      row.innerHTML =
-        '<div class="item-info">' +
-          '<span class="item-name">' + sk.name + '</span>' +
-          '<span class="item-sub">Visual completo do personagem</span>' +
-        '</div>' +
-        '<button class="btn ' + (owned ? (equipped ? '' : 'btn-green') : 'btn-purple') + '" type="button" ' +
-          (equipped ? 'disabled' : (!owned && money < sk.price ? 'disabled' : '')) + '>' +
-          (equipped ? 'Vestindo' : (owned ? 'Vestir' : formatBRL(sk.price))) +
-        '</button>';
-      row.querySelector("button").addEventListener("click", function () {
+    outfitsListEl.innerHTML = "";
+    OUTFIT_CATALOG.forEach(function (of) {
+      var owned = !!ownedOutfits[of.id];
+      var equipped = currentOutfitId === of.id;
+      var card = document.createElement("div");
+      card.className = "outfit-card";
+      card.innerHTML =
+        '<div class="outfit-thumb">' + createOutfitSVG(of) + '</div>' +
+        '<div class="outfit-body">' +
+          '<div class="item-name">' + of.name + '</div>' +
+          '<div class="item-sub">' + of.tag + '</div>' +
+          '<button class="btn ' + (owned ? (equipped ? '' : 'btn-green') : 'btn-purple') + '" type="button" ' +
+            (equipped ? 'disabled' : (!owned && money < of.price ? 'disabled' : '')) + '>' +
+            (equipped ? 'Vestindo' : (owned ? 'Vestir' : 'Comprar ' + formatBRL(of.price))) +
+          '</button>' +
+        '</div>';
+      card.querySelector("button").addEventListener("click", function () {
         if (owned) {
-          currentSkinId = sk.id;
-          applySkinVisuals();
-        } else if (money >= sk.price) {
-          money -= sk.price;
-          ownedSkins[sk.id] = true;
-          currentSkinId = sk.id;
-          applySkinVisuals();
+          currentOutfitId = of.id;
+          applyOutfitVisuals();
+        } else if (money >= of.price) {
+          money -= of.price;
+          ownedOutfits[of.id] = true;
+          currentOutfitId = of.id;
+          applyOutfitVisuals();
         }
         renderClothShop();
         updateHUD();
       });
-      skinsListEl.appendChild(row);
+      outfitsListEl.appendChild(card);
     });
   }
 
@@ -986,7 +1060,7 @@ GAME_HTML = r"""
       toggleBtn.disabled = !nearCar();
       toggleBtn.textContent = nearCar() ? "Entrar no Carro (E)" : "Perto do Carro para entrar";
     }
-    statusHint.textContent = "Região: " + reg + " • Aperte E para andar a pé e ver o personagem, R para Roupas e L para Carros.";
+    statusHint.textContent = "Região: " + reg + " • Aperte E para sair do carro, R para Roupas e L para Carros.";
   }
 
   function drawMinimap() {
@@ -1082,7 +1156,7 @@ GAME_HTML = r"""
 
   toggleCapBtn.addEventListener("click", function () {
     capEnabled = !capEnabled;
-    applySkinVisuals();
+    applyOutfitVisuals();
   });
 
   toggleBtn.addEventListener("click", toggleVehicle);
@@ -1152,10 +1226,9 @@ GAME_HTML = r"""
         walkCycle = 0;
       }
 
-      // Animação suave de braços e pernas ao andar
       var swing = Math.sin(walkCycle) * 0.55;
-      leftLeg.rotation.x = swing;
-      rightLeg.rotation.x = -swing;
+      leftLegGroup.rotation.x = swing;
+      rightLegGroup.rotation.x = -swing;
       leftArm.rotation.x = -swing * 0.7;
       rightArm.rotation.x = swing * 0.7;
 
@@ -1206,7 +1279,7 @@ GAME_HTML = r"""
   }
 
   buildCarMesh(CAR_CATALOG[0], currentPaint);
-  applySkinVisuals();
+  applyOutfitVisuals();
   updateHUD();
   drawMinimap();
   stage.focus();
@@ -1217,4 +1290,4 @@ GAME_HTML = r"""
 </html>
 """
 
-components.html(GAME_HTML, height=660, scrolling=False)
+components.html(GAME_HTML, height=670, scrolling=False)
